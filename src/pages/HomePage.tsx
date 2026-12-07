@@ -6,6 +6,7 @@ import { PressMarquee } from "@/features/home/components/PressMarquee";
 import { ProductSlider } from "@/features/home/components/ProductSlider";
 import { StoryGrid } from "@/features/home/components/StoryGrid";
 import { JournalSection } from "@/features/journal/components/JournalSection";
+import { RoutineAssistant } from "@/features/assistant/components/RoutineAssistant";
 import { useT } from "@/i18n/useT";
 
 export default function HomePage() {
@@ -35,6 +36,8 @@ export default function HomePage() {
       />
       <DealsTicker />
       <JournalSection />
+      {/* "Ask Pretty" (بريتي) routine finder: homepage only (design preview). */}
+      <RoutineAssistant />
     </>
   );
 }

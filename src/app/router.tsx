@@ -10,6 +10,7 @@ import CheckoutPage from "@/pages/CheckoutPage";
 import OrderConfirmationPage from "@/pages/OrderConfirmationPage";
 import NotFoundPage from "@/pages/NotFoundPage";
 import { PlannedPage } from "@/pages/PlannedPage";
+import BrandPage from "@/pages/BrandPage";
 
 /** Every page, mounted at `/` (English) and `/ar` (Arabic). */
 const routes: RouteObject[] = [
@@ -37,6 +38,9 @@ const routes: RouteObject[] = [
     path: "about",
     element: <PlannedPage page="about" />,
   },
+  // Brand pages are designed later; the Brands menu already links here.
+  { path: "brands", element: <PlannedPage page="brands" /> },
+  { path: "brands/:slug", element: <BrandPage /> },
   { path: "*", element: <NotFoundPage /> },
 ];
 

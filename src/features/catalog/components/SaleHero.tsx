@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
+import { useLocation } from "react-router";
+import { BRANDS } from "@/config/brands";
 import type { Product } from "@/types";
 import { useProducts } from "@/features/catalog/hooks/useProducts";
 import { ProductImage } from "@/features/product/components/ProductImage";
@@ -32,6 +34,18 @@ interface Deal {
 export function SaleHero() {
   const { m, fmt } = useT();
   const { data } = useProducts({ onSaleOnly: true, pageSize: 200 });
+  /** Pills show white brand logos and an undo "x" when their brand filter is active. */
+  const { search } = useLocation();
+  const activeBrands = new URLSearchParams(search).getAll("brand").map((b) => b.toLowerCase());
+  /** The current sale URL with one brand filter removed (other params kept, page reset). */
+  const withoutBrand = (brand: string) => {
+    const params = new URLSearchParams(search);
+    const rest = params.getAll("brand").filter((b) => b.toLowerCase() !== brand.toLowerCase());
+    params.delete("brand");
+    params.delete("page");
+    rest.forEach((b) => params.append("brand", b));
+    return `/shop?${params.toString()}`;
+  };
   const { currency } = useLocale();
 
   const { deals, brands, maxDiscount } = useMemo(() => {
@@ -132,35 +146,83 @@ export function SaleHero() {
               "mt-5 grid auto-cols-max grid-flow-col grid-rows-3 gap-3.5",
         )}
       >
-        {brands.map(([brand, discount]) => (
-          <li key={brand}>
-            <Link
-              to={`/shop?sale=1&brand=${encodeURIComponent(brand)}`}
-              className={cn(
-                "group inline-flex items-center rounded-full ring-1 ring-white/15 transition-[translate,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-12px_rgb(0_0_0/0.6)] focus-visible:outline-cream-50",
-                desktop ? "h-12 gap-4 py-1.5 ps-5 pe-1.5" : "h-[66px] gap-5 py-2 ps-7 pe-2",
-              )}
-              style={{ backgroundColor: BRAND_TONES[brand] ?? "var(--color-cocoa-700)" }}
-            >
-              <span
+        {brands.map(([brand, discount]) => {
+          const logo = BRANDS.find((b) => b.name === brand)?.logo;
+          // An active brand pill gets an "x" and links back to the sale without that brand.
+          const active = activeBrands.includes(brand.toLowerCase());
+          return (
+            <li key={brand}>
+              <Link
+                to={
+                  active ? withoutBrand(brand) : `/shop?sale=1&brand=${encodeURIComponent(brand)}`
+                }
+                aria-label={
+                  logo
+                    ? active
+                      ? fmt(m.saleHero.removeBrand, { brand })
+                      : `${brand}, ${fmt(m.saleHero.upToShort, { pct: discount })}`
+                    : undefined
+                }
+                aria-current={active ? "true" : undefined}
                 className={cn(
-                  "font-semibold tracking-tight",
-                  desktop ? "text-[15px]" : "text-[26px]",
+                  "group inline-flex items-center rounded-full transition-[translate,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-12px_rgb(0_0_0/0.6)] focus-visible:outline-cream-50",
+                  active ? "ring-2 ring-cream-50" : "ring-1 ring-white/15",
+                  logo
+                    ? desktop
+                      ? "h-12 gap-1 py-1.5 ps-0.5 pe-1.5"
+                      : "h-[66px] gap-1.5 py-2 ps-1 pe-2"
+                    : desktop
+                      ? "h-12 gap-4 py-1.5 ps-5 pe-1.5"
+                      : "h-[66px] gap-5 py-2 ps-7 pe-2",
                 )}
+                style={{ backgroundColor: BRAND_TONES[brand] ?? "var(--color-cocoa-700)" }}
               >
-                {brand}
-              </span>
-              <span
-                className={cn(
-                  "rounded-full bg-white/15 font-bold tabular-nums transition-colors group-hover:bg-white/25",
-                  desktop ? "px-3 py-1.5 text-[12px]" : "px-4 py-2.5 text-[20px]",
+                {logo ? (
+                  // Black logo on a padded 195×103 canvas, turned solid white for the coloured pill.
+                  <img
+                    src={logo}
+                    alt=""
+                    width={195}
+                    height={103}
+                    className={cn(
+                      "w-auto brightness-0 invert",
+                      // Larger than the pill; the canvas padding absorbs the overflow.
+                      desktop ? "-my-2 h-16" : "-my-3 h-[88px]",
+                    )}
+                  />
+                ) : (
+                  <span
+                    className={cn(
+                      "font-semibold tracking-tight",
+                      desktop ? "text-[15px]" : "text-[26px]",
+                    )}
+                  >
+                    {brand}
+                  </span>
                 )}
-              >
-                {fmt(m.saleHero.upToShort, { pct: discount })}
-              </span>
-            </Link>
-          </li>
-        ))}
+                <span
+                  className={cn(
+                    "rounded-full bg-white/15 font-bold tabular-nums transition-colors group-hover:bg-white/25",
+                    desktop ? "px-3 py-1.5 text-[12px]" : "px-4 py-2.5 text-[20px]",
+                  )}
+                >
+                  {fmt(m.saleHero.upToShort, { pct: discount })}
+                </span>
+                {active && (
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "grid shrink-0 place-items-center rounded-full bg-cream-50 text-cocoa-900",
+                      desktop ? "size-8" : "size-11",
+                    )}
+                  >
+                    <X className={desktop ? "size-4" : "size-6"} strokeWidth={2} />
+                  </span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

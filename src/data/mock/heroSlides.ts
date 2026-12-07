@@ -8,10 +8,10 @@ const asset = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`;
  */
 export const heroSlides: HeroSlide[] = [
   {
-    id: "hero-black-friday",
-    alt: "Veroné Black Friday — up to 50% off. Shop now.",
-    href: "/shop?sale=1",
-    image: { url: asset("hero-black-friday.webp"), width: 2400, height: 800 },
+    id: "hero-new-beginning",
+    alt: "Veroné — a new beginning for healthier skin & hair, with Vacation and Capixy essentials. Shop now.",
+    href: "/shop",
+    image: { url: asset("hero-new-beginning.webp"), width: 2400, height: 800 },
   },
   {
     id: "hero-biggest-sale",

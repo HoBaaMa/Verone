@@ -16,6 +16,13 @@ export interface MegaMenuConfig {
   collection: CollectionId;
   /** Square lifestyle card; menus without one show a text "shop all" block instead. */
   promo?: { image: string; alt: Localized };
+  /**
+   * English desktop menu: tall lifestyle image on the right. Menus without one
+   * show the collection's two best sellers there instead.
+   */
+  feature?: { image: string; alt: Localized };
+  /** Narrows the best-seller pick (e.g. so overlapping bundles don't repeat across menus). */
+  bestSellers?: { category?: string };
   columns: MenuColumn[];
 }
 
@@ -73,7 +80,12 @@ export const HEADER_NAV: HeaderNavItem[] = [
     to: "/journal",
     matches: (path) => path.startsWith("/journal"),
   },
-  { id: "about", label: { en: "About", ar: "من نحن" }, to: "/about", matches: (path) => path.startsWith("/about") },
+  {
+    id: "about",
+    label: { en: "About", ar: "من نحن" },
+    to: "/about",
+    matches: (path) => path.startsWith("/about"),
+  },
 ];
 
 /**
@@ -83,39 +95,79 @@ export const HEADER_NAV: HeaderNavItem[] = [
 export const MEGA_MENUS: Record<CollectionId, MegaMenuConfig> = {
   skincare: {
     collection: "skincare",
+    feature: {
+      image: `${import.meta.env.BASE_URL}assets/menu-skincare-feature.webp`,
+      alt: {
+        en: "Skincare favourites — shop the collection",
+        ar: "مفضلات العناية بالبشرة — تسوقي المجموعة",
+      },
+    },
     promo: {
       image: `${import.meta.env.BASE_URL}assets/menu-all-skincare.webp`,
-      alt: { en: "All skincare — shop the collection", ar: "كل منتجات العناية بالبشرة — تسوقي المجموعة" },
+      alt: {
+        en: "All skincare — shop the collection",
+        ar: "كل منتجات العناية بالبشرة — تسوقي المجموعة",
+      },
     },
     columns: [
       {
         title: { en: "By product", ar: "حسب المنتج" },
         links: [
           { label: { en: "Cleansers", ar: "منظفات" }, to: within("skincare", "type", "cleanser") },
-          { label: { en: "Toners & Essences", ar: "تونر وإسنس" }, to: within("skincare", "type", "toner") },
+          {
+            label: { en: "Toners & Essences", ar: "تونر وإسنس" },
+            to: within("skincare", "type", "toner"),
+          },
           { label: { en: "Serums", ar: "سيرومات" }, to: within("skincare", "type", "serum") },
-          { label: { en: "Moisturizers", ar: "مرطبات" }, to: within("skincare", "type", "moisturizer") },
-          { label: { en: "Eye Care", ar: "العناية بالعين" }, to: within("skincare", "type", "eye-care") },
+          {
+            label: { en: "Moisturizers", ar: "مرطبات" },
+            to: within("skincare", "type", "moisturizer"),
+          },
+          {
+            label: { en: "Eye Care", ar: "العناية بالعين" },
+            to: within("skincare", "type", "eye-care"),
+          },
           { label: { en: "Masks", ar: "ماسكات" }, to: within("skincare", "type", "mask") },
         ],
       },
       {
         title: { en: "By concern", ar: "حسب المشكلة" },
         links: [
-          { label: { en: "Acne & blemishes", ar: "حب الشباب والشوائب" }, to: within("skincare", "concern", "acne") },
-          { label: { en: "Dark spots", ar: "البقع الداكنة" }, to: within("skincare", "concern", "dark-spots") },
+          {
+            label: { en: "Acne & blemishes", ar: "حب الشباب والشوائب" },
+            to: within("skincare", "concern", "acne"),
+          },
+          {
+            label: { en: "Dark spots", ar: "البقع الداكنة" },
+            to: within("skincare", "concern", "dark-spots"),
+          },
           { label: { en: "Dryness", ar: "الجفاف" }, to: within("skincare", "concern", "dryness") },
-          { label: { en: "Dullness", ar: "البهتان" }, to: within("skincare", "concern", "dullness") },
-          { label: { en: "Fine lines", ar: "الخطوط الدقيقة" }, to: within("skincare", "concern", "fine-lines") },
+          {
+            label: { en: "Dullness", ar: "البهتان" },
+            to: within("skincare", "concern", "dullness"),
+          },
+          {
+            label: { en: "Fine lines", ar: "الخطوط الدقيقة" },
+            to: within("skincare", "concern", "fine-lines"),
+          },
           { label: { en: "Pores", ar: "المسام" }, to: within("skincare", "concern", "pores") },
-          { label: { en: "Sensitivity", ar: "الحساسية" }, to: within("skincare", "concern", "sensitivity") },
-          { label: { en: "Uneven texture", ar: "عدم تجانس الملمس" }, to: within("skincare", "concern", "uneven-texture") },
+          {
+            label: { en: "Sensitivity", ar: "الحساسية" },
+            to: within("skincare", "concern", "sensitivity"),
+          },
+          {
+            label: { en: "Uneven texture", ar: "عدم تجانس الملمس" },
+            to: within("skincare", "concern", "uneven-texture"),
+          },
         ],
       },
       {
         title: { en: "By skin type", ar: "حسب نوع البشرة" },
         links: [
-          { label: { en: "Combination", ar: "مختلطة" }, to: within("skincare", "skin", "combination") },
+          {
+            label: { en: "Combination", ar: "مختلطة" },
+            to: within("skincare", "skin", "combination"),
+          },
           { label: { en: "Dry", ar: "جافة" }, to: within("skincare", "skin", "dry") },
           { label: { en: "Normal", ar: "عادية" }, to: within("skincare", "skin", "normal") },
           { label: { en: "Oily", ar: "دهنية" }, to: within("skincare", "skin", "oily") },
@@ -131,19 +183,43 @@ export const MEGA_MENUS: Record<CollectionId, MegaMenuConfig> = {
         title: { en: "By product", ar: "حسب المنتج" },
         links: [
           { label: { en: "Shampoos", ar: "شامبو" }, to: within("hair-body", "type", "shampoo") },
-          { label: { en: "Conditioners", ar: "بلسم" }, to: within("hair-body", "type", "conditioner") },
-          { label: { en: "Hair Treatments", ar: "علاجات الشعر" }, to: within("hair-body", "type", "hair-treatment") },
-          { label: { en: "Body Wash", ar: "غسول الجسم" }, to: within("hair-body", "type", "body-wash") },
-          { label: { en: "Body Lotions", ar: "لوشن الجسم" }, to: within("hair-body", "type", "body-lotion") },
-          { label: { en: "Deodorants", ar: "مزيلات العرق" }, to: within("hair-body", "type", "deodorant") },
+          {
+            label: { en: "Conditioners", ar: "بلسم" },
+            to: within("hair-body", "type", "conditioner"),
+          },
+          {
+            label: { en: "Hair Treatments", ar: "علاجات الشعر" },
+            to: within("hair-body", "type", "hair-treatment"),
+          },
+          {
+            label: { en: "Body Wash", ar: "غسول الجسم" },
+            to: within("hair-body", "type", "body-wash"),
+          },
+          {
+            label: { en: "Body Lotions", ar: "لوشن الجسم" },
+            to: within("hair-body", "type", "body-lotion"),
+          },
+          {
+            label: { en: "Deodorants", ar: "مزيلات العرق" },
+            to: within("hair-body", "type", "deodorant"),
+          },
         ],
       },
       {
         title: { en: "By concern", ar: "حسب المشكلة" },
         links: [
-          { label: { en: "Dandruff", ar: "القشرة" }, to: within("hair-body", "concern", "dandruff") },
-          { label: { en: "Hair damage", ar: "تلف الشعر" }, to: within("hair-body", "concern", "hair-damage") },
-          { label: { en: "Dry skin", ar: "البشرة الجافة" }, to: within("hair-body", "concern", "dryness") },
+          {
+            label: { en: "Dandruff", ar: "القشرة" },
+            to: within("hair-body", "concern", "dandruff"),
+          },
+          {
+            label: { en: "Hair damage", ar: "تلف الشعر" },
+            to: within("hair-body", "concern", "hair-damage"),
+          },
+          {
+            label: { en: "Dry skin", ar: "البشرة الجافة" },
+            to: within("hair-body", "concern", "dryness"),
+          },
           { label: { en: "Odour", ar: "الرائحة" }, to: within("hair-body", "concern", "odor") },
         ],
       },
@@ -151,29 +227,58 @@ export const MEGA_MENUS: Record<CollectionId, MegaMenuConfig> = {
   },
   "sun-sets": {
     collection: "sun-sets",
+    // Hair & Body already features the top bundles; lead with sun care here.
+    bestSellers: { category: "sun-care" },
     columns: [
       {
         title: { en: "By product", ar: "حسب المنتج" },
         links: [
-          { label: { en: "Face Sunscreen", ar: "واقي شمس للوجه" }, to: within("sun-sets", "type", "face-sunscreen") },
-          { label: { en: "Body Sunscreen", ar: "واقي شمس للجسم" }, to: within("sun-sets", "type", "body-sunscreen") },
-          { label: { en: "Routine Bundles", ar: "مجموعات الروتين" }, to: within("sun-sets", "type", "bundle") },
+          {
+            label: { en: "Face Sunscreen", ar: "واقي شمس للوجه" },
+            to: within("sun-sets", "type", "face-sunscreen"),
+          },
+          {
+            label: { en: "Body Sunscreen", ar: "واقي شمس للجسم" },
+            to: within("sun-sets", "type", "body-sunscreen"),
+          },
+          {
+            label: { en: "Routine Bundles", ar: "مجموعات الروتين" },
+            to: within("sun-sets", "type", "bundle"),
+          },
         ],
       },
       {
         title: { en: "By concern", ar: "حسب المشكلة" },
         links: [
-          { label: { en: "Sun damage", ar: "أضرار الشمس" }, to: within("sun-sets", "concern", "sun-damage") },
-          { label: { en: "Dark spots", ar: "البقع الداكنة" }, to: within("sun-sets", "concern", "dark-spots") },
-          { label: { en: "Anti-aging", ar: "مكافحة الشيخوخة" }, to: within("sun-sets", "concern", "fine-lines") },
+          {
+            label: { en: "Sun damage", ar: "أضرار الشمس" },
+            to: within("sun-sets", "concern", "sun-damage"),
+          },
+          {
+            label: { en: "Dark spots", ar: "البقع الداكنة" },
+            to: within("sun-sets", "concern", "dark-spots"),
+          },
+          {
+            label: { en: "Anti-aging", ar: "مكافحة الشيخوخة" },
+            to: within("sun-sets", "concern", "fine-lines"),
+          },
         ],
       },
       {
         title: { en: "By finish / type", ar: "حسب الملمس / النوع" },
         links: [
-          { label: { en: "Matte / Oily skin", ar: "مطفي / بشرة دهنية" }, to: within("sun-sets", "skin", "oily") },
-          { label: { en: "Dewy / Dry skin", ar: "ندي / بشرة جافة" }, to: within("sun-sets", "skin", "dry") },
-          { label: { en: "Sensitive skin", ar: "بشرة حساسة" }, to: within("sun-sets", "skin", "sensitive") },
+          {
+            label: { en: "Matte / Oily skin", ar: "مطفي / بشرة دهنية" },
+            to: within("sun-sets", "skin", "oily"),
+          },
+          {
+            label: { en: "Dewy / Dry skin", ar: "ندي / بشرة جافة" },
+            to: within("sun-sets", "skin", "dry"),
+          },
+          {
+            label: { en: "Sensitive skin", ar: "بشرة حساسة" },
+            to: within("sun-sets", "skin", "sensitive"),
+          },
         ],
       },
     ],
@@ -211,3 +316,14 @@ export const FOOTER_SOCIAL = [
 ] as const;
 
 export type SocialNetwork = (typeof FOOTER_SOCIAL)[number]["id"];
+
+/** "Brands" tab (desktop mega-menu + mobile sub-menu). Its menu lists the brand cards from `config/brands`. */
+export const BRANDS_NAV = {
+  id: "brands",
+  label: { en: "Brands", ar: "العلامات التجارية" } as Localized,
+  to: "/brands",
+  matches: (path: string) => path.startsWith("/brands"),
+} as const;
+
+/** Any desktop menu: a collection's mega-menu or the Brands menu. */
+export type MenuId = CollectionId | "brands";

@@ -5,7 +5,11 @@ import { useT } from "@/i18n/useT";
 
 /** Route shell for pages scheduled in the next build phase. */
 /** `page` selects the title and note from the `pages` messages. */
-export function PlannedPage({ page }: { page: "account" | "journal" | "article" | "about" }) {
+export function PlannedPage({
+  page,
+}: {
+  page: "account" | "journal" | "article" | "about" | "brands" | "brand";
+}) {
   const { m } = useT();
   const title = m.pages[`${page}Title`];
   const note = m.pages[`${page}Note`];

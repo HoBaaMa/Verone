@@ -41,10 +41,15 @@ export function LocaleSelector({
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-label={fmt(m.region.label, { region: m.region[locale.code as "US" | "EGY"], currency: locale.currency })}
+        aria-label={fmt(m.region.label, {
+          region: m.region[locale.code as "US" | "EGY"],
+          currency: locale.currency,
+        })}
         className={cn(
           "flex items-center gap-2 rounded-full transition-colors",
-          inverse ? "text-white/90 hover:bg-white/10 focus-visible:outline-white" : "hover:bg-cream-100",
+          inverse
+            ? "text-white/90 hover:bg-white/10 focus-visible:outline-white"
+            : "hover:bg-cream-100",
           compact ? "size-9 justify-center" : inverse ? "py-0.5 pe-2.5 ps-1" : "py-1 pe-3 ps-1",
         )}
       >
@@ -71,7 +76,10 @@ export function LocaleSelector({
         >
           <LocaleOptions onSelect={() => setOpen(false)} />
           <p className="px-2.5 pt-2 pb-1 text-xs leading-snug text-taupe-500">
-            {fmt(m.region.note, { currency: locale.currency, symbol: currencySymbol(locale, lang) })}
+            {fmt(m.region.note, {
+              currency: locale.currency,
+              symbol: currencySymbol(locale, lang),
+            })}
           </p>
         </div>
       )}

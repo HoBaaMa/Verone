@@ -1,39 +1,40 @@
-import type { PressMention, WordmarkStyle } from "@/types";
-import { pressService } from "@/services";
-import { useAsync } from "@/lib/useAsync";
+import { Link } from "@/i18n/navigation";
+import { BRANDS, brandHref } from "@/config/brands";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/useT";
 
-/** Typeset wordmarks sized to a similar optical height. Swap for SVG logos when available. */
-const wordmarkStyles: Record<WordmarkStyle, string> = {
-  serif: "font-serif text-xl tracking-[0.06em] sm:text-2xl",
-  "serif-italic": "font-serif text-xl italic tracking-tight sm:text-2xl",
-  "sans-bold": "text-lg font-bold tracking-[0.04em] sm:text-xl",
-  "sans-wide": "text-xs font-semibold tracking-[0.28em] sm:text-sm",
-  "sans-light": "text-lg font-light tracking-tight sm:text-xl",
-};
+/** Copies of the brand list per half — enough to overfill ultra-wide screens. */
+const COPIES_PER_HALF = 4;
 
-function Sequence({ mentions, hidden }: { mentions: PressMention[]; hidden?: boolean }) {
+function Sequence({ hidden }: { hidden?: boolean }) {
+  const { m, fmt } = useT();
   return (
     <ul
       aria-hidden={hidden || undefined}
       className={cn(
-        "flex shrink-0 items-center gap-12 pe-12 sm:gap-20 sm:pe-20",
+        "flex shrink-0 items-center gap-6 pe-6 sm:gap-10 sm:pe-10",
         hidden && "motion-reduce:hidden",
       )}
     >
-      {mentions.map((mention) => (
-        <li key={mention.id} className="flex h-8 shrink-0 items-center">
-          <span
-            role="img"
-            aria-label={hidden ? undefined : mention.name}
-            className={cn(
-              "leading-none whitespace-nowrap text-cocoa-900/80 select-none",
-              wordmarkStyles[mention.style],
-            )}
+      {BRANDS.map((brand) => (
+        <li key={brand.slug} className="shrink-0">
+          <Link
+            to={brandHref(brand.slug)}
+            tabIndex={hidden ? -1 : undefined}
+            aria-label={hidden ? undefined : fmt(m.header.menuBrandCard, { name: brand.name })}
+            className="block rounded-xl opacity-75 transition-opacity duration-300 hover:opacity-100 focus-visible:opacity-100"
           >
-            {mention.wordmark ?? mention.name}
-          </span>
+            {/* Logos share a 195×103 canvas, so every mark lands at the same visual size. */}
+            <img
+              src={brand.logo}
+              alt=""
+              width={195}
+              height={103}
+              loading="lazy"
+              draggable={false}
+              className="h-16 w-auto select-none sm:h-20"
+            />
+          </Link>
         </li>
       ))}
     </ul>
@@ -41,34 +42,28 @@ function Sequence({ mentions, hidden }: { mentions: PressMention[]; hidden?: boo
 }
 
 /**
- * Continuous right-to-left logo strip. The track contains the sequence four
- * times (two identical halves) so it always overfills wide screens and the
- * -50% keyframe loops without a visible seam. Reduced motion shows one static,
- * scrollable row.
+ * Continuous right-to-left strip of our brand logos; each logo opens its brand page.
+ * The track holds two identical halves so the -50% keyframe loops seamlessly.
+ * Hovering (or focusing a logo) pauses the loop; reduced motion shows one static row.
  */
 export function PressMarquee() {
-  const { data: mentions } = useAsync(() => pressService.getPressMentions(), []);
   const { m } = useT();
+  const half = Array.from({ length: COPIES_PER_HALF * 2 }, (_, i) => i);
 
   return (
     <section
       dir="ltr"
       aria-label={m.home.press}
-      className="w-full overflow-hidden border-b border-cream-200 bg-white py-6 motion-reduce:overflow-x-auto sm:py-8"
+      className="w-full overflow-hidden border-b border-cream-200 bg-white py-2 motion-reduce:overflow-x-auto sm:py-3"
     >
-      {mentions && mentions.length > 0 ? (
-        <div
-          className="flex w-max animate-marquee motion-reduce:animate-none"
-          style={{ animationDuration: "45s" }}
-        >
-          <Sequence mentions={mentions} />
-          <Sequence mentions={mentions} hidden />
-          <Sequence mentions={mentions} hidden />
-          <Sequence mentions={mentions} hidden />
-        </div>
-      ) : (
-        <div className="h-8" aria-hidden />
-      )}
+      <div
+        className="flex w-max animate-marquee hover:[animation-play-state:paused] has-[:focus-visible]:[animation-play-state:paused] motion-reduce:animate-none"
+        style={{ animationDuration: "40s" }}
+      >
+        {half.map((i) => (
+          <Sequence key={i} hidden={i > 0} />
+        ))}
+      </div>
     </section>
   );
 }

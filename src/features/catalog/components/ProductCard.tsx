@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Check, ShoppingBag } from "lucide-react";
+import { useCartStore } from "@/store/cartStore";
+import { useUiStore } from "@/store/uiStore";
 import { Link } from "@/i18n/navigation";
 import type { Product } from "@/types";
 import { Price } from "@/components/ui/Price";
@@ -93,7 +96,10 @@ export function ProductCard({ product, variant = "grid" }: ProductCardProps) {
           </span>
         )}
 
-        {/* Hover purchase bar (mouse/trackpad only; touch gets the button below). */}
+        {/* Touch screens: round cart button on the image (the hover bar below is mouse-only). */}
+        {product.inStock && <QuickAddButton product={product} />}
+
+        {/* Hover purchase bar (mouse/trackpad only; touch gets the cart button). */}
         {product.inStock && (
           <div className="absolute inset-x-3 bottom-3 hidden translate-y-3 items-center gap-2 opacity-0 transition-[opacity,translate] duration-300 ease-(--ease-out-soft) group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:transition-none [@media(hover:hover)]:flex">
             <QuantityStepper
@@ -130,14 +136,42 @@ export function ProductCard({ product, variant = "grid" }: ProductCardProps) {
         </h3>
         <Price prices={product.prices} tone="sale" size="md" className="mt-2 sm:text-[15px]" />
       </div>
-
-      {/* Touch screens can't hover, so the button is always shown there. */}
-      <AddToCartButton
-        product={product}
-        variant="primary"
-        icon
-        className={cn(ADD_TO_CART, "mt-auto h-10 text-[11px] [@media(hover:hover)]:hidden")}
-      />
     </article>
+  );
+}
+
+/** Touch-only cart button on the card image: adds one and opens the cart drawer. */
+function QuickAddButton({ product }: { product: Product }) {
+  const { m, fmt } = useT();
+  const addItem = useCartStore((s) => s.addItem);
+  const openCartDrawer = useUiStore((s) => s.openCartDrawer);
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    if (!added) return;
+    const t = setTimeout(() => setAdded(false), 1600);
+    return () => clearTimeout(t);
+  }, [added]);
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        addItem(product, 1);
+        setAdded(true);
+        openCartDrawer();
+      }}
+      aria-label={fmt(m.product.addNameToCart, { name: product.name })}
+      className={cn(
+        "absolute bottom-2.5 end-2.5 grid size-10 place-items-center rounded-full shadow-[0_8px_18px_-8px_rgb(44_26_25/0.55)] transition-[background-color,scale] duration-200 active:scale-90 sm:bottom-3 sm:end-3 sm:size-11 [@media(hover:hover)]:hidden",
+        added ? "bg-cocoa-900 text-white" : "bg-white text-cocoa-900",
+      )}
+    >
+      {added ? (
+        <Check className="size-[18px]" strokeWidth={2.25} aria-hidden />
+      ) : (
+        <ShoppingBag className="size-[18px]" strokeWidth={1.9} aria-hidden />
+      )}
+    </button>
   );
 }

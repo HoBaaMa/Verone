@@ -76,7 +76,9 @@ export function HeaderActions({ className, onSearchClick, searchOpen }: HeaderAc
       )}
       <IconLink
         to="/account"
-        label={user ? fmt(m.header.accountSignedIn, { name: user.fullName }) : m.header.accountSignIn}
+        label={
+          user ? fmt(m.header.accountSignedIn, { name: user.fullName }) : m.header.accountSignIn
+        }
         onClick={(e) => {
           if (isModifiedClick(e)) return;
           e.preventDefault();

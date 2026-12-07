@@ -129,9 +129,9 @@ export const concernTilesAr: Record<string, { label: string; alt: string }> = {
  * the English set), its description, and a destination when it differs.
  */
 export const heroSlidesAr: Record<string, Pick<HeroSlide, "alt" | "image"> & { href?: string }> = {
-  "hero-black-friday": {
-    alt: "الجمعة البيضاء من Veroné — خصم يصل إلى 50%. تسوقي الآن.",
-    image: { url: asset("hero-black-friday-ar.webp"), width: 2400, height: 800 },
+  "hero-new-beginning": {
+    alt: "Veroné — بداية جديدة لبشرة وشعر أكثر صحة، مع منتجات Vacation وCapixy. تسوقي الآن.",
+    image: { url: asset("hero-new-beginning-ar.webp"), width: 1672, height: 557 },
   },
   "hero-biggest-sale": {
     alt: "أكبر تخفيض في السنة! منتجات Soralone وVacation وCapixy مع شريط الجمعة البيضاء. تسوقي الآن.",

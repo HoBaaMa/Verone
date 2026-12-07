@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { Link } from "@/i18n/navigation";
-import { Flame, Menu, Search } from "lucide-react";
-import type { CollectionId } from "@/types";
+import { ChevronDown, Flame, Menu, Search } from "lucide-react";
 import { Container } from "@/components/ui/Container";
-import { getActiveNavId, HEADER_NAV, MEGA_MENUS } from "@/config/navigation";
+import { BRANDS_NAV, getActiveNavId, HEADER_NAV, type MenuId } from "@/config/navigation";
 import { cn } from "@/lib/cn";
 import { Logo } from "../Logo";
 import { HeaderActions, headerIconClass, iconButtonClass } from "./HeaderActions";
-import { MegaMenu } from "./MegaMenu";
+import { MegaPanel } from "./MegaPanel";
 import { MobileDrawer } from "./MobileDrawer";
 import { useUiStore } from "@/store/uiStore";
 import { useT } from "@/i18n/useT";
@@ -16,11 +15,26 @@ import { useT } from "@/i18n/useT";
 export function Header() {
   const { pathname, search } = useLocation();
   const { m, l } = useT();
-  const activeId = getActiveNavId(pathname, search);
+  const navItems: { id: string; label: string; to: string; menu?: MenuId; badge?: string }[] =
+    HEADER_NAV.map((item) => ({
+      id: item.id,
+      label: l(item.label),
+      to: item.to,
+      menu: item.megaMenu,
+      badge: item.badge && l(item.badge),
+    }));
+  // Brands sits after the collection menus.
+  navItems.splice(navItems.findIndex((item) => item.id === "sun-sets") + 1, 0, {
+    id: BRANDS_NAV.id,
+    label: l(BRANDS_NAV.label),
+    to: BRANDS_NAV.to,
+    menu: "brands",
+  });
+  const activeId = BRANDS_NAV.matches(pathname) ? BRANDS_NAV.id : getActiveNavId(pathname, search);
   const megaIdBase = useId();
-  const megaId = (collection: CollectionId) => `${megaIdBase}-${collection}`;
+  const megaId = (menu: MenuId) => `${megaIdBase}-${menu}`;
   /** Which collection's mega-menu is open, if any. */
-  const [megaOpen, setMegaOpen] = useState<CollectionId | null>(null);
+  const [megaOpen, setMegaOpen] = useState<MenuId | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
 
@@ -54,7 +68,16 @@ export function Header() {
         className="sticky top-0 z-50 rounded-b-3xl border-b border-cream-200 bg-white shadow-[0_12px_32px_-24px_rgb(44_26_25/0.35)]"
       >
         {/* Equal side columns keep the logo optically centred regardless of side widths. */}
-        <Container className="grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4 lg:h-[76px] lg:gap-6">
+        <Container
+          className={cn(
+            "grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4 lg:h-[76px]",
+            // Desktop: the nav column may grow to fit its links (long Arabic labels), so the logo
+            // stays centred when there's room and only shifts aside when the links need it.
+            "lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(0,1fr)]",
+            // The English nav (with Brands + arrows) needs the room next to the centred logo.
+            "lg:gap-3 xl:gap-6",
+          )}
+        >
           {/* Left — mobile: menu + search; desktop: primary navigation */}
           <div className="flex min-w-0 items-center">
             <div className="-ms-2 flex items-center lg:hidden">
@@ -79,9 +102,16 @@ export function Header() {
               </button>
             </div>
 
-            <nav aria-label={m.header.primaryNav} className="hidden items-center gap-4 lg:flex xl:gap-8">
-              {HEADER_NAV.map((item) => {
-                const menu = item.megaMenu;
+            <nav
+              aria-label={m.header.primaryNav}
+              className={cn(
+                "hidden items-center gap-2.5 lg:flex xl:gap-4 2xl:gap-5",
+                // Arabic labels run longer; tighter spacing keeps the logo close to centre.
+                "rtl:xl:gap-3 rtl:2xl:gap-4",
+              )}
+            >
+              {navItems.map((item) => {
+                const menu = item.menu;
                 const expanded = !!menu && megaOpen === menu;
                 const highlighted = activeId === item.id || expanded;
                 return (
@@ -93,13 +123,25 @@ export function Header() {
                     aria-current={activeId === item.id ? "page" : undefined}
                     {...(menu && { "aria-expanded": expanded, "aria-controls": megaId(menu) })}
                     className={cn(
-                      "relative py-2 text-[13px] font-medium whitespace-nowrap underline-offset-[6px] transition-colors hover:underline xl:text-[15px]",
+                      "relative py-2 font-medium whitespace-nowrap underline-offset-[6px] transition-colors hover:underline",
+                      "text-[12px] xl:text-[14px] rtl:xl:text-[13px]",
+                      menu && "inline-flex items-center gap-0.5 xl:gap-1",
                       highlighted && "underline decoration-1",
                       item.id === "sale" && "text-sale",
                     )}
                   >
-                    {item.badge && <NavBadge label={l(item.badge)} />}
-                    {l(item.label)}
+                    {item.badge && <NavBadge label={item.badge} />}
+                    {item.label}
+                    {menu && (
+                      <ChevronDown
+                        aria-hidden
+                        strokeWidth={2}
+                        className={cn(
+                          "size-3 transition-transform duration-300 motion-reduce:transition-none xl:size-3.5",
+                          expanded && "rotate-180",
+                        )}
+                      />
+                    )}
                   </Link>
                 );
               })}
@@ -123,15 +165,7 @@ export function Header() {
 
         {/* Desktop only — its fixed column layout would overflow narrow viewports. */}
         <div className="hidden lg:block">
-          {Object.values(MEGA_MENUS).map((menu) => (
-            <MegaMenu
-              key={menu.collection}
-              id={megaId(menu.collection)}
-              open={megaOpen === menu.collection}
-              menu={menu}
-              onNavigate={closeMega}
-            />
-          ))}
+          <MegaPanel open={megaOpen} idFor={megaId} onNavigate={closeMega} />
         </div>
       </header>
 
