@@ -37,6 +37,7 @@ export function useCatalogFilters() {
     const q: ProductQuery = {
       search: params.get("q") ?? undefined,
       brands: params.getAll("brand").length ? params.getAll("brand") : undefined,
+      ingredients: params.getAll("ingredient").length ? params.getAll("ingredient") : undefined,
       collection: parseCollection(params.get("collection")),
       minPrice: toNumber(params.get("min")),
       maxPrice: toNumber(params.get("max")),
@@ -140,6 +141,7 @@ export function useCatalogFilters() {
   const applyFilters = useCallback(
     (draft: {
       brands: string[];
+      ingredients: string[];
       productTypes: ProductType[];
       minPrice?: number;
       maxPrice?: number;
@@ -147,6 +149,8 @@ export function useCatalogFilters() {
       update((next) => {
         next.delete("brand");
         for (const b of draft.brands) next.append("brand", b);
+        next.delete("ingredient");
+        for (const i of draft.ingredients) next.append("ingredient", i);
         next.delete(FACET_PARAMS.productTypes);
         for (const t of draft.productTypes) next.append(FACET_PARAMS.productTypes, t);
         if (draft.minPrice === undefined || draft.minPrice <= 0) next.delete("min");
@@ -164,7 +168,14 @@ export function useCatalogFilters() {
   const clearFilters = useCallback(
     () =>
       update((next) => {
-        for (const param of [...Object.values(FACET_PARAMS), "min", "max", "stock", "brand"])
+        for (const param of [
+          ...Object.values(FACET_PARAMS),
+          "min",
+          "max",
+          "stock",
+          "brand",
+          "ingredient",
+        ])
           next.delete(param);
       }),
     [update],
@@ -173,6 +184,7 @@ export function useCatalogFilters() {
   const activeFilterCount =
     FACET_DEFINITIONS.reduce((sum, { key }) => sum + (query[key]?.length ?? 0), 0) +
     (query.brands?.length ?? 0) +
+    (query.ingredients?.length ?? 0) +
     (query.minPrice !== undefined || query.maxPrice !== undefined ? 1 : 0) +
     (query.inStockOnly ? 1 : 0);
 

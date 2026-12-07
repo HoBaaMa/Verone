@@ -19,6 +19,9 @@
   --color-cocoa-800: #3a2422;
   --color-cocoa-900: #2c1a19;
   --color-sale: #e5484d;
+  /* Admin semantic accents: in stock / paid / delivered, and pending / low stock. */
+  --color-sage: #5b8a5a;
+  --color-honey: #c88a2e;
 
   --radius-card: 1.25rem;
   --shadow-soft: 0 1px 2px rgb(44 26 25 / 0.04), 0 8px 24px -12px rgb(44 26 25 / 0.12);

@@ -11,6 +11,13 @@ import OrderConfirmationPage from "@/pages/OrderConfirmationPage";
 import NotFoundPage from "@/pages/NotFoundPage";
 import { PlannedPage } from "@/pages/PlannedPage";
 import BrandPage from "@/pages/BrandPage";
+import { AdminLayout } from "@/features/admin/components/AdminLayout";
+import AdminLoginPage from "@/features/admin/pages/AdminLoginPage";
+import AdminOverviewPage from "@/features/admin/pages/AdminOverviewPage";
+import AdminOrdersPage from "@/features/admin/pages/AdminOrdersPage";
+import AdminPlaceholderPage from "@/features/admin/pages/AdminPlaceholderPage";
+import AdminProductsPage from "@/features/admin/pages/AdminProductsPage";
+import AdminProductEditorPage from "@/features/admin/pages/AdminProductEditorPage";
 
 /** Every page, mounted at `/` (English) and `/ar` (Arabic). */
 const routes: RouteObject[] = [
@@ -44,8 +51,31 @@ const routes: RouteObject[] = [
   { path: "*", element: <NotFoundPage /> },
 ];
 
+/** Admin dashboard, outside the storefront chrome; mounted at `/admin` and `/ar/admin`. */
+const adminRoutes: RouteObject[] = [
+  { path: "login", element: <AdminLoginPage /> },
+  {
+    element: <AdminLayout />,
+    children: [
+      { index: true, element: <AdminOverviewPage /> },
+      { path: "orders", element: <AdminOrdersPage /> },
+      { path: "customers", element: <AdminPlaceholderPage section="customers" /> },
+      { path: "products", element: <AdminProductsPage /> },
+      { path: "products/new", element: <AdminProductEditorPage /> },
+      { path: "products/:id/edit", element: <AdminProductEditorPage /> },
+      { path: "brands", element: <AdminPlaceholderPage section="brands" /> },
+      { path: "collections", element: <AdminPlaceholderPage section="collections" /> },
+      { path: "content", element: <AdminPlaceholderPage section="merchandising" /> },
+      { path: "coupons", element: <AdminPlaceholderPage section="coupons" /> },
+      { path: "reviews", element: <AdminPlaceholderPage section="reviews" /> },
+    ],
+  },
+];
+
 export const router = createBrowserRouter(
   [
+    { path: "admin", children: adminRoutes },
+    { path: "ar/admin", children: adminRoutes },
     {
       element: <RootLayout />,
       children: [...routes, { path: "ar", children: routes }],

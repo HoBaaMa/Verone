@@ -6,4 +6,5 @@ export type * from "./query";
 export type * from "./press";
 export type * from "./content";
 export * from "./auth";
-export type * from "./order";
+export * from "./order";
+export * from "./adminProduct";

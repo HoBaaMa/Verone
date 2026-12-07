@@ -1,12 +1,14 @@
 import type { ProductService } from "../contracts";
-import { products } from "@/data/mock/products";
 import { buildFacets, filterProducts, sortProducts } from "@/features/catalog/lib/productQuery";
 import { withLatency } from "./latency";
-import { localizeProduct } from "@/data/mock/i18n/localize";
 import type { Lang } from "@/i18n/config";
+import { catalogRecords, toProduct } from "@/store/catalogStore";
 
-/** Catalog in the requested language (search, sort and facets run on localized text). */
-const catalog = (lang: Lang = "en") => products.map((p) => localizeProduct(p, lang));
+/**
+ * The live catalog (seed plus dashboard edits) in the requested language, so
+ * search, sort and facets run on localized text. Availability reflects stock.
+ */
+const catalog = (lang: Lang = "en") => catalogRecords().map((r) => toProduct(r, lang));
 
 export const mockProductService: ProductService = {
   async getProducts(query = {}) {

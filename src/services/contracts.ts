@@ -1,6 +1,9 @@
 import type { Lang } from "@/i18n/config";
 import type {
+  AdminProduct,
+  AdminProductQuery,
   Article,
+  BulkProductPatch,
   Category,
   ConcernTile,
   HeroSlide,
@@ -13,6 +16,7 @@ import type {
   ProductQuery,
   SignInRequest,
   SignUpRequest,
+  UpsertProductRequest,
   User,
 } from "@/types";
 
@@ -66,4 +70,23 @@ export interface AuthService {
 export interface OrderService {
   placeOrder(request: PlaceOrderRequest): Promise<Order>;
   getOrder(number: string): Promise<Order | null>;
+}
+
+/**
+ * Catalog management for the dashboard. Writes are visible to `ProductService`
+ * immediately. The HTTP implementation maps to `/api/admin/products`.
+ */
+export interface AdminProductService {
+  listAdminProducts(query?: AdminProductQuery): Promise<PagedResult<AdminProduct>>;
+  getAdminProduct(id: string): Promise<AdminProduct | null>;
+  /** Rejects with `ProductError` (`slug_taken`) when the slug is already used. */
+  createProduct(input: UpsertProductRequest): Promise<AdminProduct>;
+  updateProduct(id: string, input: UpsertProductRequest): Promise<AdminProduct>;
+  deleteProduct(id: string): Promise<void>;
+  bulkUpdateProducts(ids: string[], patch: BulkProductPatch): Promise<void>;
+  bulkDeleteProducts(ids: string[]): Promise<void>;
+  /** Every brand in use or configured, for pickers and filters. */
+  listBrands(): Promise<string[]>;
+  /** Restores the seeded demo catalog and stock levels. */
+  resetCatalog(): Promise<void>;
 }

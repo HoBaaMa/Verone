@@ -4,6 +4,9 @@ import type { CurrencyCode } from "./product";
 export type DeliveryMethod = "standard" | "express";
 export type PaymentMethod = "cod" | "card" | "valu" | "contact";
 
+/** Card, valU and Contact settle up front; cash on delivery is collected by the courier. */
+export type PaymentStatus = "unpaid" | "paid" | "refunded";
+
 export interface CheckoutContact {
   firstName: string;
   lastName: string;
@@ -55,4 +58,24 @@ export interface Order extends PlaceOrderRequest {
   createdAt: string;
   totals: CheckoutTotals;
   estimatedDelivery: { from: string; to: string };
+  /** Set when the order is created; absent on orders saved before payment tracking. */
+  paymentStatus?: PaymentStatus;
+}
+
+export interface StockShortage {
+  productId: string;
+  requested: number;
+  available: number;
+}
+
+/** Rejected order placement, e.g. a line asks for more units than are on hand. */
+export class OrderError extends Error {
+  constructor(
+    public code: "insufficient_stock",
+    public shortages: StockShortage[],
+    message = "Some items exceed available stock.",
+  ) {
+    super(message);
+    this.name = "OrderError";
+  }
 }

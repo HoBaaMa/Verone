@@ -35,10 +35,11 @@ import {
   type Errors,
 } from "@/features/checkout/lib/validation";
 import { orderService } from "@/services";
+import { stockShortages, useStockSnapshot } from "@/store/inventoryStore";
 import { useCartStore } from "@/store/cartStore";
 import { useLocale } from "@/store/localeStore";
 import { useMoney } from "@/lib/money";
-import type { CheckoutContact, ShippingAddress } from "@/types";
+import { OrderError, type CartItem, type CheckoutContact, type ShippingAddress } from "@/types";
 
 const STEP_DEFS = [
   { id: "contact", icon: UserRound },
@@ -54,6 +55,8 @@ export default function CheckoutPage() {
   const note = useCartStore((s) => s.note);
   const setNote = useCartStore((s) => s.setNote);
   const clearCart = useCartStore((s) => s.clear);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const stock = useStockSnapshot();
   const locale = useLocale();
   const country = locale.currency === "EGP" ? "EG" : "US";
   const money = useMoney();
@@ -74,6 +77,9 @@ export default function CheckoutPage() {
   const [submitError, setSubmitError] = useState<string>();
   const [placing, setPlacing] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
+
+  // Checked live against the shared stock, so a sell-out elsewhere surfaces before submit.
+  const shortages = useMemo(() => stockShortages(items, stock), [items, stock]);
 
   const totals = useMemo(
     () => calculateCheckoutTotals(items, locale.currency, draft.delivery),
@@ -134,6 +140,10 @@ export default function CheckoutPage() {
       setAgreeError(c.agreeError);
       return;
     }
+    if (shortages.length) {
+      document.getElementById("stock-notice")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     setPlacing(true);
     setSubmitError(undefined);
     try {
@@ -157,8 +167,9 @@ export default function CheckoutPage() {
       clearDraft();
       clearCart();
       navigate(`/checkout/confirmation/${order.number}`, { replace: true });
-    } catch {
-      setSubmitError(c.submitError);
+    } catch (error) {
+      // Stock shortages render inline from the live check above.
+      if (!(error instanceof OrderError)) setSubmitError(c.submitError);
       setPlacing(false);
     }
   };
@@ -263,6 +274,16 @@ export default function CheckoutPage() {
                 )}
               </div>
 
+              {shortages.length > 0 && (
+                <StockNotice
+                  items={items}
+                  shortages={shortages}
+                  onFix={() =>
+                    shortages.forEach((s) => updateQuantity(s.productId, s.available))
+                  }
+                />
+              )}
+
               <div className="mt-4">
                 <FormError message={submitError} />
               </div>
@@ -282,7 +303,12 @@ export default function CheckoutPage() {
                     <ArrowLeft className="size-4" strokeWidth={1.75} /> {c.returnToCart}
                   </ButtonLink>
                 )}
-                <Button type="submit" size="lg" className="sm:min-w-56" disabled={placing}>
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="sm:min-w-56"
+                  disabled={placing || (step === STEPS.length - 1 && shortages.length > 0)}
+                >
                   {step < STEPS.length - 1 ? (
                     <>
                       {fmt(c.continueTo, { step: STEPS[step + 1].label.toLowerCase() })}
@@ -311,6 +337,46 @@ export default function CheckoutPage() {
           </aside>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Inline oversell guard: lists lines above available stock with a one-click fix. */
+function StockNotice({
+  items,
+  shortages,
+  onFix,
+}: {
+  items: CartItem[];
+  shortages: ReturnType<typeof stockShortages>;
+  onFix: () => void;
+}) {
+  const { m, fmt, lang } = useT();
+  const c = m.checkout;
+  return (
+    <div id="stock-notice" role="alert" className="mt-6 rounded-2xl border border-sale/25 bg-sale/[0.06] p-4">
+      <p className="text-[13.5px] font-medium text-cocoa-900">{c.stockTitle}</p>
+      <ul className="mt-3 space-y-2">
+        {shortages.map((s) => {
+          const item = items.find((i) => i.productId === s.productId);
+          if (!item) return null;
+          const name = item.titles?.[lang]?.name ?? item.name;
+          return (
+            <li key={s.productId} className="flex items-center justify-between gap-3 text-[13px]">
+              <span className="min-w-0 truncate text-cocoa-900">{name}</span>
+              <span className="shrink-0 text-taupe-600">
+                {fmt(c.stockRequested, { n: s.requested })} ·{" "}
+                <span className="font-medium text-sale">
+                  {s.available === 0 ? c.stockSoldOut : fmt(c.stockLeft, { n: s.available })}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <Button variant="outline" size="sm" className="mt-4" onClick={onFix}>
+        {c.stockFix}
+      </Button>
     </div>
   );
 }

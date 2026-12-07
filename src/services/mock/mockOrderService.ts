@@ -1,12 +1,21 @@
-import type { Order } from "@/types";
+import { OrderError, type Order, type PaymentMethod, type PaymentStatus } from "@/types";
+import { stockShortages, useInventoryStore } from "@/store/inventoryStore";
 import type { OrderService } from "../contracts";
 import { DELIVERY_OPTIONS } from "@/config/checkout";
 import { calculateCheckoutTotals } from "@/features/cart/lib/cartCalculations";
 import { withLatency } from "./latency";
 
-const STORAGE_KEY = "verone-orders";
+export const ORDERS_STORAGE_KEY = "verone-orders";
+const STORAGE_KEY = ORDERS_STORAGE_KEY;
+/** Same-tab signal that the order list changed (the `storage` event only fires in other tabs). */
+export const ORDERS_CHANGED_EVENT = "verone:orders-changed";
 
-const readOrders = (): Order[] => {
+/** Cash on delivery is collected later; card and instalment providers settle up front. */
+export const initialPaymentStatus = (method: PaymentMethod): PaymentStatus =>
+  method === "cod" ? "unpaid" : "paid";
+
+/** Orders placed through the demo checkout in this browser, newest first. */
+export const readOrders = (): Order[] => {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]") as Order[];
   } catch {
@@ -29,6 +38,12 @@ function addBusinessDays(from: Date, days: number) {
 /** Demo order store in localStorage. Totals are recomputed here, as the API would. */
 export const mockOrderService: OrderService = {
   async placeOrder(request) {
+    // Never sell more than is on hand; the API would reject with 409 Conflict.
+    const shortages = stockShortages(request.items);
+    if (shortages.length) {
+      await withLatency(null, 400);
+      throw new OrderError("insufficient_stock", shortages);
+    }
     const now = new Date();
     const [minDays, maxDays] = DELIVERY_OPTIONS.find((o) => o.id === request.delivery)!.days;
     const order: Order = {
@@ -38,8 +53,11 @@ export const mockOrderService: OrderService = {
       createdAt: now.toISOString(),
       totals: calculateCheckoutTotals(request.items, request.currency, request.delivery),
       estimatedDelivery: { from: addBusinessDays(now, minDays), to: addBusinessDays(now, maxDays) },
+      paymentStatus: initialPaymentStatus(request.payment.method),
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify([order, ...readOrders()].slice(0, 20)));
+    useInventoryStore.getState().adjust(request.items, -1);
+    window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT));
     return withLatency(order, 900);
   },
   async getOrder(number) {

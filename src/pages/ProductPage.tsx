@@ -13,17 +13,19 @@ import { StickyPurchaseBar } from "@/features/product/components/StickyPurchaseB
 import { RelatedProducts } from "@/features/product/components/RelatedProducts";
 import { categoryService, productService } from "@/services";
 import { useAsync } from "@/lib/useAsync";
+import { useCatalogRevision } from "@/store/catalogStore";
 import { useT } from "@/i18n/useT";
 
 export default function ProductPage() {
   const { slug = "" } = useParams();
   const [attempt, setAttempt] = useState(0);
   const { m, fmt, lang } = useT();
+  const catalogRev = useCatalogRevision();
   const {
     data: product,
     loading,
     error,
-  } = useAsync(() => productService.getProductBySlug(slug, lang), [slug, attempt, lang]);
+  } = useAsync(() => productService.getProductBySlug(slug, lang), [slug, attempt, lang, catalogRev]);
   const categorySlug = product?.categorySlug;
   const { data: loadedCategory } = useAsync(
     () =>

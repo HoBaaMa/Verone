@@ -6,13 +6,18 @@ import { ProductGrid, ProductGridSkeleton } from "@/features/catalog/components/
 import { productService } from "@/services";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { useAsync } from "@/lib/useAsync";
+import { useCatalogRevision } from "@/store/catalogStore";
 import { useT } from "@/i18n/useT";
 
 export default function WishlistPage() {
   const ids = useWishlistStore((s) => s.ids);
   const key = ids.join(",");
   const { m, fmt, lang } = useT();
-  const { data, error } = useAsync(() => productService.getProductsByIds(ids, lang), [key, lang]);
+  const catalogRev = useCatalogRevision();
+  const { data, error } = useAsync(
+    () => productService.getProductsByIds(ids, lang),
+    [key, lang, catalogRev],
+  );
   // Filter against live ids so un-saving a product removes it immediately.
   const products = useMemo(() => data?.filter((p) => ids.includes(p.id)), [data, ids]);
 

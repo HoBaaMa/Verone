@@ -56,12 +56,22 @@ type Predicate = (product: Product) => boolean;
 const matchesBrand = (product: Product, brands?: string[]) =>
   !brands?.length || brands.some((b) => b.toLowerCase() === product.brand.toLowerCase());
 
-function buildPredicates(query: ProductQuery, omit?: FacetKey | "brands"): Predicate[] {
+const normalize = (value: string) => value.trim().toLowerCase();
+
+const matchesIngredients = (product: Product, ingredients?: string[]) =>
+  !ingredients?.length ||
+  product.keyIngredients.some((i) => ingredients.some((wanted) => normalize(wanted) === normalize(i)));
+
+function buildPredicates(
+  query: ProductQuery,
+  omit?: FacetKey | "brands" | "ingredients",
+): Predicate[] {
   const price = (p: Product) => pricePoint(p.prices, query.currency).price;
   const predicates: Predicate[] = [
     (p) => !query.category || p.categorySlug === query.category,
     (p) => !query.collection || inCollection(p, query.collection),
     (p) => omit === "brands" || matchesBrand(p, query.brands),
+    (p) => omit === "ingredients" || matchesIngredients(p, query.ingredients),
     (p) => matchesSearch(p, query.search),
     (p) => query.minPrice === undefined || price(p) >= query.minPrice,
     (p) => query.maxPrice === undefined || price(p) <= query.maxPrice,
@@ -135,10 +145,25 @@ export function buildFacets(products: Product[], query: ProductQuery): ProductFa
       count: brandPool.filter((p) => p.brand === brand).length,
     }));
 
+  // Ingredients are free text, so options come from the products themselves (first spelling wins).
+  const ingredientPredicates = buildPredicates(query, "ingredients");
+  const ingredientPool = scoped.filter((p) => ingredientPredicates.every((test) => test(p)));
+  const spellings = new Map<string, string>();
+  for (const p of scoped)
+    for (const i of p.keyIngredients) if (!spellings.has(normalize(i))) spellings.set(normalize(i), i.trim());
+  const ingredients = [...spellings.entries()]
+    .map(([key, label]) => ({
+      value: label,
+      label,
+      count: ingredientPool.filter((p) => p.keyIngredients.some((i) => normalize(i) === key)).length,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, query.lang ?? "en"));
+
   const stockPredicates = buildPredicates({ ...query, inStockOnly: false });
   const salePredicates = buildPredicates({ ...query, onSaleOnly: false });
   return {
     brands,
+    ingredients,
     facets,
     priceRange: {
       min: 0,

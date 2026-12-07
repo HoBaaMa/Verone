@@ -22,6 +22,8 @@ export interface ProductQuery {
   skinTypes?: SkinType[];
   formulations?: Formulation[];
   concerns?: Concern[];
+  /** Key ingredients as written in the request language; matches any (case-insensitive). */
+  ingredients?: string[];
   /** Content language for names, descriptions and facet labels. Defaults to English. */
   lang?: "en" | "ar";
   /** Currency for price filtering, sorting and the facet price range. Defaults to USD. */
@@ -59,6 +61,8 @@ export interface Facet {
 export interface ProductFacets {
   /** Brands available in the current scope, counted against every other active filter. */
   brands: FacetOption[];
+  /** Key ingredients in the current scope and language, counted like brands. */
+  ingredients: FacetOption[];
   facets: Facet[];
   priceRange: { min: number; max: number };
   inStockCount: number;

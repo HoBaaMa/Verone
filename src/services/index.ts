@@ -1,4 +1,5 @@
 import type {
+  AdminProductService,
   ArticleService,
   AuthService,
   CategoryService,
@@ -7,6 +8,7 @@ import type {
   OrderService,
   ProductService,
 } from "./contracts";
+import { mockAdminProductService } from "./mock/mockAdminProductService";
 import { mockArticleService } from "./mock/mockArticleService";
 import { mockAuthService } from "./mock/mockAuthService";
 import { mockCategoryService } from "./mock/mockCategoryService";
@@ -26,8 +28,10 @@ export const pressService: PressService = mockPressService;
 export const contentService: ContentService = mockContentService;
 export const authService: AuthService = mockAuthService;
 export const orderService: OrderService = mockOrderService;
+export const adminProductService: AdminProductService = mockAdminProductService;
 
 export type {
+  AdminProductService,
   ArticleService,
   AuthService,
   CategoryService,

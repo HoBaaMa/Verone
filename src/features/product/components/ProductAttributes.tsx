@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Product } from "@/types";
 import { facetText } from "@/data/mock/taxonomy";
 import { useT } from "@/i18n/useT";
+import { Link } from "@/i18n/navigation";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -18,6 +19,24 @@ function Chips({ values }: { values: string[] }) {
       {values.map((value) => (
         <li key={value} className="rounded-full bg-cream-100 px-3 py-1.5 text-[13px]">
           {value}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Ingredient chips link to the shop filtered by that ingredient. */
+function IngredientChips({ values }: { values: string[] }) {
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {values.map((value) => (
+        <li key={value}>
+          <Link
+            to={`/shop?ingredient=${encodeURIComponent(value)}`}
+            className="inline-flex rounded-full bg-cream-100 px-3 py-1.5 text-[13px] transition-colors hover:bg-cocoa-900 hover:text-white"
+          >
+            {value}
+          </Link>
         </li>
       ))}
     </ul>
@@ -58,7 +77,7 @@ export function ProductAttributes({ product }: { product: Product }) {
     ),
     product.keyIngredients.length > 0 && (
       <Section key="ingredients" title={m.product.keyIngredients}>
-        <Chips values={product.keyIngredients} />
+        <IngredientChips values={product.keyIngredients} />
       </Section>
     ),
     howToUse && (

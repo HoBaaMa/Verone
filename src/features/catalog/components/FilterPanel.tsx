@@ -20,6 +20,7 @@ interface FilterPanelProps {
 
 interface Draft {
   brands: string[];
+  ingredients: string[];
   productTypes: ProductType[];
   minPrice?: number;
   maxPrice?: number;
@@ -98,11 +99,12 @@ export function FilterPanel({ facets, filters, onApplied }: FilterPanelProps) {
   const applied = useMemo<Draft>(
     () => ({
       brands: query.brands ?? [],
+      ingredients: query.ingredients ?? [],
       productTypes: query.productTypes ?? [],
       minPrice: query.minPrice,
       maxPrice: query.maxPrice,
     }),
-    [query.brands, query.productTypes, query.minPrice, query.maxPrice],
+    [query.brands, query.ingredients, query.productTypes, query.minPrice, query.maxPrice],
   );
   const [draft, setDraft] = useState<Draft>(applied);
   // Re-sync whenever the applied filters change (apply, clear, chips, navigation).
@@ -110,6 +112,7 @@ export function FilterPanel({ facets, filters, onApplied }: FilterPanelProps) {
 
   const dirty =
     !sameSet(draft.brands, applied.brands) ||
+    !sameSet(draft.ingredients, applied.ingredients) ||
     !sameSet(draft.productTypes, applied.productTypes) ||
     draft.minPrice !== applied.minPrice ||
     draft.maxPrice !== applied.maxPrice;
@@ -182,6 +185,41 @@ export function FilterPanel({ facets, filters, onApplied }: FilterPanelProps) {
         </div>
       </Section>
 
+      {facets.ingredients.length > 0 && (
+        <Section
+          title={m.catalog.ingredients}
+          defaultOpen={applied.ingredients.length > 0}
+          badge={applied.ingredients.length}
+        >
+          <div className="scrollbar-visible max-h-[248px] overflow-y-auto pe-2">
+            {facets.ingredients.map((option) => {
+              // URL values may differ in case from the catalog spelling.
+              const selected = draft.ingredients.find(
+                (i) => i.toLowerCase() === option.value.toLowerCase(),
+              );
+              return (
+                <Checkbox
+                  key={option.value}
+                  size="md"
+                  label={option.label}
+                  count={option.count}
+                  checked={!!selected}
+                  disabled={!selected && option.count === 0}
+                  onChange={(on) =>
+                    setDraft((d) => ({
+                      ...d,
+                      ingredients: on
+                        ? [...d.ingredients, option.value]
+                        : d.ingredients.filter((i) => i !== selected),
+                    }))
+                  }
+                />
+              );
+            })}
+          </div>
+        </Section>
+      )}
+
       <Section title={m.catalog.price} defaultOpen={priceActive} badge={priceActive ? 1 : 0}>
         <div className="pt-1">
           <PriceRangeFilter
@@ -210,7 +248,7 @@ export function FilterPanel({ facets, filters, onApplied }: FilterPanelProps) {
           type="button"
           onClick={() => {
             clearFilters();
-            setDraft({ brands: [], productTypes: [] });
+            setDraft({ brands: [], ingredients: [], productTypes: [] });
             onApplied?.();
           }}
           disabled={activeFilterCount === 0 && !dirty}
