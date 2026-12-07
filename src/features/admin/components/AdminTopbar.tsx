@@ -9,16 +9,21 @@ import {
   PackageSearch,
   Search,
   ShoppingBag,
+  RotateCcw,
 } from "lucide-react";
 import { localizePath } from "@/i18n/config";
 import { toProduct, useCatalogRecords } from "@/store/catalogStore";
-import { LOW_STOCK_THRESHOLD, useInventoryStore } from "@/store/inventoryStore";
+import { useInventoryStore } from "@/store/inventoryStore";
+import { isLowStock } from "../config";
 import { cn } from "@/lib/cn";
 import { useAdminT } from "../i18n";
 import { customerName, formatShortDate } from "../lib";
 import { useAdminOrders, useAdminSession, useAdminUi } from "../store";
 import type { CurrencyFilter } from "../types";
 import { Avatar, Ltr, Money, popoverPanel, Segmented, usePopover } from "./ui";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { demoDataService } from "@/services";
+import { toast } from "../toast";
 
 function CommandSearch() {
   const { t, lang, fmt } = useAdminT();
@@ -160,7 +165,7 @@ function CommandSearch() {
                   <span
                     className={cn(
                       "text-[12px] font-medium tabular-nums",
-                      (stock[p.id] ?? 0) <= LOW_STOCK_THRESHOLD
+                      isLowStock(stock[p.id] ?? 0)
                         ? "text-[#9a6614]"
                         : "text-taupe-600",
                     )}
@@ -185,10 +190,8 @@ function Notifications() {
   const [open, setOpen, ref] = usePopover<HTMLDivElement>();
   const pending = orders.filter((o) => o.status === "pending").slice(0, 4);
   const records = useCatalogRecords();
-  const low = records
-    .filter((p) => (stock[p.id] ?? 0) <= LOW_STOCK_THRESHOLD)
-    .map((r) => toProduct(r, lang))
-    .slice(0, 3);
+  const allLow = records.filter((p) => isLowStock(stock[p.id] ?? 0));
+  const low = allLow.slice(0, 3).map((r) => toProduct(r, lang));
   const count = pending.length + low.length;
 
   return (
@@ -247,6 +250,15 @@ function Notifications() {
               </span>
             </div>
           ))}
+          {allLow.length > 0 && (
+            <RouterLink
+              to={localizePath("/admin/products?stock=low", lang)}
+              onClick={() => setOpen(false)}
+              className="mt-1 flex items-center justify-center rounded-xl border-t border-cream-200 px-3 py-2.5 text-[12.5px] font-medium text-cocoa-900 hover:bg-cream-50"
+            >
+              {fmt(t.top.viewLowStock, { n: allLow.length })}
+            </RouterLink>
+          )}
         </div>
       )}
     </div>
@@ -257,7 +269,21 @@ function ProfileMenu() {
   const { t } = useAdminT();
   const { admin, signOut } = useAdminSession();
   const [open, setOpen, ref] = usePopover<HTMLDivElement>();
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
   if (!admin) return null;
+  const resetAll = async () => {
+    setResetting(true);
+    try {
+      await demoDataService.resetAllDemoData();
+      toast(t.demo.resetDone);
+      setConfirmReset(false);
+    } catch {
+      toast(t.toast.error, "error");
+    } finally {
+      setResetting(false);
+    }
+  };
   return (
     <div ref={ref} className="relative">
       <button
@@ -284,6 +310,17 @@ function ProfileMenu() {
           <div className="h-px bg-cream-200" />
           <button
             type="button"
+            onClick={() => {
+              setOpen(false);
+              setConfirmReset(true);
+            }}
+            className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] text-cocoa-900 hover:bg-cream-50"
+          >
+            <RotateCcw className="size-4 text-taupe-500" strokeWidth={1.75} />
+            {t.demo.resetAll}
+          </button>
+          <button
+            type="button"
             onClick={signOut}
             className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] text-cocoa-900 hover:bg-cream-50"
           >
@@ -292,6 +329,16 @@ function ProfileMenu() {
           </button>
         </div>
       )}
+      <ConfirmDialog
+        open={confirmReset}
+        tone="neutral"
+        title={t.demo.resetTitle}
+        body={t.demo.resetBody}
+        confirmLabel={t.demo.resetConfirm}
+        busy={resetting}
+        onConfirm={() => void resetAll()}
+        onCancel={() => setConfirmReset(false)}
+      />
     </div>
   );
 }

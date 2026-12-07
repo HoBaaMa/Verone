@@ -14,7 +14,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  ADMIN_LOW_STOCK,
   type AdminMerchFilter,
   type AdminProduct,
   type AdminProductQuery,
@@ -28,7 +27,7 @@ import { useAsync } from "@/lib/useAsync";
 import { discountPercent, pricePoint } from "@/lib/pricing";
 import { cn } from "@/lib/cn";
 import { useCatalogRevision } from "@/store/catalogStore";
-import { LOW_STOCK_THRESHOLD } from "@/store/inventoryStore";
+import { isCriticalStock, isLowStock, LOW_STOCK_THRESHOLD } from "../config";
 import { Card, FilterSelect, Ltr, Money } from "../components/ui";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { StockStepper } from "../components/StockStepper";
@@ -81,9 +80,9 @@ function StockPill({ product }: { product: AdminProduct }) {
   const tone =
     n === 0
       ? "bg-sale/10 text-[#b8343a] ring-sale/25"
-      : n <= ADMIN_LOW_STOCK
+      : isCriticalStock(n)
         ? "bg-sale/[0.07] text-[#b8343a] ring-sale/20"
-        : n <= LOW_STOCK_THRESHOLD
+        : isLowStock(n)
           ? "bg-honey/12 text-[#9a6614] ring-honey/25"
           : "bg-sage/12 text-[#3f6b3e] ring-sage/25";
   return (
@@ -452,7 +451,7 @@ export default function AdminProductsPage() {
             options={[
               { value: "all", label: t.products.stockAll },
               { value: "in", label: t.products.stockIn },
-              { value: "low", label: fmt(t.products.stockLow, { n: ADMIN_LOW_STOCK }) },
+              { value: "low", label: fmt(t.products.stockLow, { n: LOW_STOCK_THRESHOLD }) },
               { value: "out", label: t.products.stockOut },
             ]}
           />

@@ -3,6 +3,7 @@ import { Link } from "@/i18n/navigation";
 import type { HeroSlide } from "@/types";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/useT";
+import { useDir } from "@/i18n/useLang";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
@@ -130,7 +131,7 @@ export function BannerSlider({ slides, interval = 5000, label }: BannerSliderPro
                     ? undefined
                     : fmt(m.home.slideOf, { index: index + 1, count, label: slide.alt })
                 }
-                className="block size-full shrink-0 basis-full focus-visible:outline-offset-[-4px] focus-visible:outline-white"
+                className="relative block size-full shrink-0 basis-full focus-visible:outline-offset-[-4px] focus-visible:outline-white"
               >
                 <picture>
                   {slide.mobileImage && (
@@ -152,6 +153,7 @@ export function BannerSlider({ slides, interval = 5000, label }: BannerSliderPro
                     className="size-full object-cover select-none"
                   />
                 </picture>
+                {slide.title && <SlideOverlay slide={slide} />}
               </Link>
             );
           })}
@@ -182,5 +184,32 @@ export function BannerSlider({ slides, interval = 5000, label }: BannerSliderPro
         </div>
       )}
     </section>
+  );
+}
+
+/** Copy drawn over plain photography; seeded artwork carries its own text and skips this. */
+function SlideOverlay({ slide }: { slide: HeroSlide }) {
+  const dir = useDir();
+  return (
+    <div
+      dir={dir}
+      className="pointer-events-none absolute inset-0 flex items-center bg-gradient-to-r from-cocoa-900/65 via-cocoa-900/25 to-transparent px-[6%] rtl:bg-gradient-to-l"
+    >
+      <div className="max-w-[min(520px,60%)] text-cream-50">
+        <p className="text-[clamp(1.25rem,4vw,3.5rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-balance">
+          {slide.title}
+        </p>
+        {slide.subtitle && (
+          <p className="mt-2 hidden text-[clamp(0.85rem,1.3vw,1.125rem)] leading-snug text-cream-50/85 sm:block">
+            {slide.subtitle}
+          </p>
+        )}
+        {slide.ctaLabel && (
+          <span className="mt-3 inline-flex h-8 items-center rounded-full bg-white px-4 text-[12px] font-semibold text-cocoa-900 sm:mt-5 sm:h-11 sm:px-6 sm:text-[14px]">
+            {slide.ctaLabel}
+          </span>
+        )}
+      </div>
+    </div>
   );
 }

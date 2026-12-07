@@ -8,3 +8,7 @@ export type * from "./content";
 export * from "./auth";
 export * from "./order";
 export * from "./adminProduct";
+export * from "./brand";
+export * from "./coupon";
+export * from "./review";
+export type * from "./merch";

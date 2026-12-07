@@ -147,7 +147,7 @@ export function ContentCard({
           error={errors.slug}
           hint={isNew && !slugTouched ? e.slugAuto : undefined}
         >
-          <div dir="ltr" className="flex items-center gap-2">
+          <div dir="ltr" className="flex items-center gap-2 tabular-nums">
             <div
               className={cn(
                 "flex h-11 min-w-0 flex-1 items-center rounded-xl border bg-cream-50 ps-3.5 text-[13.5px]",

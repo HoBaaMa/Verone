@@ -12,13 +12,18 @@ import { pricePoint } from "@/lib/pricing";
 import { useLocale } from "@/store/localeStore";
 import { useT } from "@/i18n/useT";
 import { itemTitle } from "@/features/cart/lib/itemTitle";
+import { PromoCodeField } from "@/features/cart/components/PromoCodeField";
 
 export default function CartPage() {
   const items = useCartStore((s) => s.items);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
+  const coupon = useCartStore((s) => s.coupon);
   const { currency } = useLocale();
-  const totals = useMemo(() => calculateCartTotals(items, currency), [items, currency]);
+  const totals = useMemo(
+    () => calculateCartTotals(items, currency, coupon),
+    [items, currency, coupon],
+  );
   const money = useMoney();
   const { m, fmt, lang } = useT();
 
@@ -124,10 +129,18 @@ export default function CartPage() {
               />
             </div>
           </div>
+          <PromoCodeField subtotal={totals.subtotal} className="mt-6" />
           <dl className="mt-6 space-y-3 text-sm tabular-nums">
             <Row label={m.cart.subtotal} value={money(totals.subtotal)} />
             {totals.savings > 0 && (
               <Row label={m.cart.youSave} value={`−${money(totals.savings)}`} accent />
+            )}
+            {totals.discount > 0 && (
+              <Row
+                label={fmt(m.promo.discount, { code: totals.couponCode ?? "" })}
+                value={`−${money(totals.discount)}`}
+                accent
+              />
             )}
             <Row
               label={m.cart.shipping}

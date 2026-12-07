@@ -17,6 +17,21 @@ export default defineConfig(({ mode }) => {
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
+      rolldownOptions: {
+        output: {
+          // Stable vendor and catalog-data chunks keep every bundle under the 500 kB warning
+          // and cache well across deploys (admin routes are split separately via React.lazy).
+          codeSplitting: {
+            groups: [
+              { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
+              { name: 'router', test: /node_modules[\\/]react-router/, priority: 20 },
+              { name: 'icons', test: /node_modules[\\/]lucide-react/, priority: 20 },
+              { name: 'vendor', test: /node_modules/, priority: 10 },
+              { name: 'catalog-data', test: /src[\\/]data[\\/]mock/, priority: 5 },
+            ],
+          },
+        },
+      },
     },
     plugins: [
 react(),

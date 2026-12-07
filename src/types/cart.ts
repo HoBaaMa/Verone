@@ -1,4 +1,5 @@
 import type { PriceList, ProductTitles } from "./product";
+import type { AppliedCoupon } from "./coupon";
 
 /**
  * A cart line stores a snapshot of product data so the cart can render
@@ -24,7 +25,13 @@ export interface CartTotals {
   itemCount: number;
   subtotal: number;
   savings: number;
+  /** Promo-code discount off the subtotal (0 when none applies). */
+  discount: number;
+  /** The code behind `discount` or free shipping, when one applies. */
+  couponCode?: string;
   shipping: number;
   total: number;
   amountToFreeShipping: number;
 }
+
+export type { AppliedCoupon };

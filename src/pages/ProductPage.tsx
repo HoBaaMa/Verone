@@ -10,6 +10,7 @@ import { ProductGallery } from "@/features/product/components/ProductGallery";
 import { ProductPageSkeleton } from "@/features/product/components/ProductPageSkeleton";
 import { ProductSummary } from "@/features/product/components/ProductSummary";
 import { StickyPurchaseBar } from "@/features/product/components/StickyPurchaseBar";
+import { ProductReviews } from "@/features/product/components/ProductReviews";
 import { RelatedProducts } from "@/features/product/components/RelatedProducts";
 import { categoryService, productService } from "@/services";
 import { useAsync } from "@/lib/useAsync";
@@ -97,6 +98,7 @@ export default function ProductPage() {
           </div>
         </div>
       </Container>
+      <ProductReviews key={`reviews-${product.id}`} product={product} />
       <RelatedProducts slug={product.slug} />
       <StickyPurchaseBar key={product.slug} product={product} />
     </>

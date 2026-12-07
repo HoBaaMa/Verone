@@ -9,10 +9,11 @@ import {
   Receipt,
   ShoppingBag,
 } from "lucide-react";
-import { BRANDS } from "@/config/brands";
+import { useBrandStore } from "@/store/brandStore";
 import { catalogRecords, toProduct, useCatalogRecords } from "@/store/catalogStore";
 import { Link } from "@/i18n/navigation";
-import { LOW_STOCK_THRESHOLD, useInventoryStore } from "@/store/inventoryStore";
+import { useInventoryStore } from "@/store/inventoryStore";
+import { isCriticalStock, isLowStock, LOW_STOCK_THRESHOLD } from "../config";
 import { cn } from "@/lib/cn";
 import {
   Card,
@@ -58,6 +59,7 @@ function KpiCard({
   foot,
   note,
   tone = "default",
+  to,
 }: {
   icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   label: string;
@@ -67,9 +69,11 @@ function KpiCard({
   /** Muted footnote, e.g. how combined currencies were converted. */
   note?: ReactNode;
   tone?: "default" | "warn";
+  /** Makes the whole card a link (e.g. to the matching filtered list). */
+  to?: string;
 }) {
-  return (
-    <Card className="flex flex-col p-5">
+  const body = (
+    <>
       <div className="flex items-center justify-between">
         <p className="text-[13px] font-medium text-taupe-600">{label}</p>
         <span
@@ -94,8 +98,20 @@ function KpiCard({
           {note}
         </p>
       )}
-    </Card>
+    </>
   );
+  if (to)
+    return (
+      <Link
+        to={to}
+        className="group rounded-[20px] outline-none focus-visible:ring-2 focus-visible:ring-cocoa-900/30"
+      >
+        <Card className="flex h-full flex-col p-5 transition-[border-color,box-shadow] group-hover:border-sand-300 group-hover:shadow-[0_1px_2px_rgb(44_26_25/0.04),0_16px_36px_-18px_rgb(44_26_25/0.28)]">
+          {body}
+        </Card>
+      </Link>
+    );
+  return <Card className="flex flex-col p-5">{body}</Card>;
 }
 
 /** Native-currency breakdown shown under combined "All" figures. */
@@ -117,7 +133,7 @@ function RestockRow({ productId, units }: { productId: string; units: number }) 
   const record = catalogRecords().find((x) => x.id === productId);
   if (!record) return null;
   const p = toProduct(record, lang);
-  const critical = units <= 5;
+  const critical = isCriticalStock(units);
 
   const submit = () => {
     const n = Math.round(Number(amount));
@@ -194,6 +210,7 @@ export default function AdminOverviewPage() {
   const admin = useAdminSession((s) => s.admin);
   const { currency, showOrder } = useAdminUi();
   const stock = useInventoryStore((s) => s.stock);
+  const brandList = useBrandStore((s) => s.brands);
   const [range, setRange] = useState<Range>("30");
   const cur = reportingCurrency(currency);
   const money = (n: number) => <Money amount={Math.round(n)} currency={cur} />;
@@ -278,7 +295,7 @@ export default function AdminOverviewPage() {
     () =>
       records
         .map((p) => ({ id: p.id, units: stock[p.id] ?? 0 }))
-        .filter((p) => p.units <= LOW_STOCK_THRESHOLD)
+        .filter((p) => isLowStock(p.units))
         .sort((a, b) => a.units - b.units),
     [stock, records],
   );
@@ -301,18 +318,19 @@ export default function AdminOverviewPage() {
     const all = [...totals.values()].reduce((n, b) => n + b.revenue, 0) || 1;
     return [...totals.entries()]
       .map(([name, b]) => {
-        const meta = BRANDS.find((x) => x.name === name);
+        // Accent colours and logos come from Brands, so edits there recolour these bars.
+        const meta = brandList.find((x) => x.name === name);
         return {
           name,
-          logo: meta?.logo,
-          color: meta?.page?.accentColor ?? "#4a322e",
+          logo: meta?.logoUrl,
+          color: meta?.accentColor ?? "#4a322e",
           revenue: b.revenue,
           orders: b.orders.size,
           share: (b.revenue / all) * 100,
         };
       })
       .sort((a, b) => b.revenue - a.revenue);
-  }, [scoped, currency]);
+  }, [scoped, currency, brandList]);
 
   const recent = scoped.slice(0, 6);
   const fxNote = fmt(t.overview.fxNote, { rate: EGP_PER_USD });
@@ -373,7 +391,8 @@ export default function AdminOverviewPage() {
           label={t.overview.lowStockSkus}
           value={lowStock.length}
           tone={lowStock.length ? "warn" : "default"}
-          foot={fmt(t.overview.needRestock, { n: LOW_STOCK_THRESHOLD + 1 })}
+          foot={fmt(t.overview.needRestock, { n: LOW_STOCK_THRESHOLD })}
+          to="/admin/products?stock=low"
         />
       </div>
 

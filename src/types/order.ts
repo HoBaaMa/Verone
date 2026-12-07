@@ -45,6 +45,8 @@ export interface PlaceOrderRequest {
   delivery: DeliveryMethod;
   payment: PaymentDetails;
   note: string;
+  /** Promo code entered at checkout; re-validated and counted when the order is placed. */
+  couponCode?: string;
 }
 
 export interface CheckoutTotals extends CartTotals {
@@ -71,9 +73,9 @@ export interface StockShortage {
 /** Rejected order placement, e.g. a line asks for more units than are on hand. */
 export class OrderError extends Error {
   constructor(
-    public code: "insufficient_stock",
-    public shortages: StockShortage[],
-    message = "Some items exceed available stock.",
+    public code: "insufficient_stock" | "coupon_invalid",
+    public shortages: StockShortage[] = [],
+    message = code === "coupon_invalid" ? "The promo code can no longer be used." : "Some items exceed available stock.",
   ) {
     super(message);
     this.name = "OrderError";

@@ -6,6 +6,7 @@ import type { Lang } from "@/i18n/config";
 import { products as seedProducts } from "@/data/mock/products";
 import { productsAr } from "@/data/mock/i18n/products.ar";
 import { useInventoryStore } from "./inventoryStore";
+import { reviewSummary, useReviewStore } from "./reviewStore";
 
 /** A catalog record as persisted: everything but units on hand, which live in the inventory store. */
 export type CatalogRecord = Omit<AdminProduct, "stock">;
@@ -87,12 +88,12 @@ export const useCatalogStore = create<CatalogState>()(
       remove: (ids) =>
         set((s) => {
           const edits = { ...s.edits };
-          for (const id of ids) {
-            // Created products disappear entirely; seed products are tombstoned.
-            if (!SEED_IDS.has(id)) delete edits[id];
-          }
+          // Drop the saved record (and any uploaded image data in it); seed products are also tombstoned.
+          for (const id of ids) delete edits[id];
           return { edits, deleted: [...new Set([...s.deleted, ...ids.filter((id) => SEED_IDS.has(id))])] };
         }),
+      // Writes an empty diff rather than removing the key, so other tabs get a `storage`
+      // event with the reset state and re-render; uploaded image data URLs live only in `edits`.
       reset: () => set({ edits: {}, deleted: [] }),
     }),
     { name: "verone-catalog", version: 1, storage: createJSONStorage(() => localStorage) },
@@ -149,11 +150,16 @@ export function toProduct(record: CatalogRecord, lang: Lang = "en"): Product {
     inStock: record.inStock && units > 0,
     isBestSeller: record.isBestSeller,
     isNew: record.isNew,
-    rating: record.rating,
-    reviewCount: record.reviewCount,
+    ...liveRating(record.id),
     popularity: record.popularity,
     createdAt: record.createdAt,
   };
+}
+
+/** Rating and review count from approved reviews, so moderation shows on the storefront at once. */
+export function liveRating(productId: string) {
+  const { average, count } = reviewSummary(productId);
+  return { rating: Math.round(average * 10) / 10, reviewCount: count };
 }
 
 /** Live catalog records for React components; updates on every save, delete or reset. */
@@ -172,7 +178,8 @@ export function useCatalogRevision() {
   const edits = useCatalogStore((s) => s.edits);
   const deleted = useCatalogStore((s) => s.deleted);
   const stock = useInventoryStore((s) => s.stock);
-  return useMemo(() => ({ edits, deleted, stock }), [edits, deleted, stock]);
+  const reviews = useReviewStore((s) => s.reviews);
+  return useMemo(() => ({ edits, deleted, stock, reviews }), [edits, deleted, stock, reviews]);
 }
 
 if (typeof window !== "undefined") {

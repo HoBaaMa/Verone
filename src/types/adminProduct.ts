@@ -76,9 +76,6 @@ export type BulkProductPatch = Partial<Pick<AdminProduct, "inStock" | "isBestSel
   stock?: number;
 };
 
-/** At or below this many units (and above zero) the products list flags "Low stock". */
-export const ADMIN_LOW_STOCK = 5;
-
 export class ProductError extends Error {
   constructor(
     public code: "slug_taken" | "not_found",

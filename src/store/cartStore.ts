@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { CartItem, Product } from "@/types";
+import type { AppliedCoupon, CartItem, Product } from "@/types";
 
 export const MAX_LINE_QUANTITY = 10;
 export const NOTE_MAX_LENGTH = 300;
@@ -13,6 +13,10 @@ interface CartState {
   addItem: (product: Product, quantity?: number) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
+  /** Promo code validated by `CouponService`; re-checked when the order is placed. */
+  coupon: AppliedCoupon | null;
+  applyCoupon: (coupon: AppliedCoupon) => void;
+  removeCoupon: () => void;
   clear: () => void;
 }
 
@@ -62,7 +66,10 @@ export const useCartStore = create<CartState>()(
                   i.productId === productId ? { ...i, quantity: clamp(quantity) } : i,
                 ),
         })),
-      clear: () => set({ items: [], note: "" }),
+      coupon: null,
+      applyCoupon: (coupon) => set({ coupon }),
+      removeCoupon: () => set({ coupon: null }),
+      clear: () => set({ items: [], note: "", coupon: null }),
     }),
     {
       name: "verone-cart",

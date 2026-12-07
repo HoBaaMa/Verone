@@ -55,6 +55,8 @@ export default function CheckoutPage() {
   const note = useCartStore((s) => s.note);
   const setNote = useCartStore((s) => s.setNote);
   const clearCart = useCartStore((s) => s.clear);
+  const coupon = useCartStore((s) => s.coupon);
+  const removeCoupon = useCartStore((s) => s.removeCoupon);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const stock = useStockSnapshot();
   const locale = useLocale();
@@ -82,8 +84,8 @@ export default function CheckoutPage() {
   const shortages = useMemo(() => stockShortages(items, stock), [items, stock]);
 
   const totals = useMemo(
-    () => calculateCheckoutTotals(items, locale.currency, draft.delivery),
-    [items, locale.currency, draft.delivery],
+    () => calculateCheckoutTotals(items, locale.currency, draft.delivery, coupon),
+    [items, locale.currency, draft.delivery, coupon],
   );
 
   if (items.length === 0 && !placing) {
@@ -163,13 +165,17 @@ export default function CheckoutPage() {
             draft.payment.method === "card" ? card.number.replace(/\D/g, "").slice(-4) : undefined,
         },
         note,
+        couponCode: totals.couponCode,
       });
       clearDraft();
       clearCart();
       navigate(`/checkout/confirmation/${order.number}`, { replace: true });
     } catch (error) {
       // Stock shortages render inline from the live check above.
-      if (!(error instanceof OrderError)) setSubmitError(c.submitError);
+      if (error instanceof OrderError && error.code === "coupon_invalid") {
+        removeCoupon();
+        setSubmitError(m.promo.noLongerValid);
+      } else if (!(error instanceof OrderError)) setSubmitError(c.submitError);
       setPlacing(false);
     }
   };

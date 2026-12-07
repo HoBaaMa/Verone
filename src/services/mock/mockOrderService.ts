@@ -2,7 +2,10 @@ import { OrderError, type Order, type PaymentMethod, type PaymentStatus } from "
 import { stockShortages, useInventoryStore } from "@/store/inventoryStore";
 import type { OrderService } from "../contracts";
 import { DELIVERY_OPTIONS } from "@/config/checkout";
-import { calculateCheckoutTotals } from "@/features/cart/lib/cartCalculations";
+import { calculateCartTotals, calculateCheckoutTotals } from "@/features/cart/lib/cartCalculations";
+import { checkCoupon } from "@/features/cart/lib/coupons";
+import { useCouponStore } from "@/store/couponStore";
+import { findCoupon } from "./mockCouponService";
 import { withLatency } from "./latency";
 
 export const ORDERS_STORAGE_KEY = "verone-orders";
@@ -44,6 +47,17 @@ export const mockOrderService: OrderService = {
       await withLatency(null, 400);
       throw new OrderError("insufficient_stock", shortages);
     }
+    // Re-check the promo code server-side: it may have expired or run out since it was applied.
+    let coupon = null;
+    if (request.couponCode) {
+      const subtotal = calculateCartTotals(request.items, request.currency).subtotal;
+      const check = checkCoupon(findCoupon(request.couponCode), subtotal, request.currency);
+      if (!check.ok) {
+        await withLatency(null, 400);
+        throw new OrderError("coupon_invalid");
+      }
+      coupon = check.coupon;
+    }
     const now = new Date();
     const [minDays, maxDays] = DELIVERY_OPTIONS.find((o) => o.id === request.delivery)!.days;
     const order: Order = {
@@ -51,12 +65,13 @@ export const mockOrderService: OrderService = {
       id: crypto.randomUUID(),
       number: `VR-${Math.floor(10000 + Math.random() * 90000)}`,
       createdAt: now.toISOString(),
-      totals: calculateCheckoutTotals(request.items, request.currency, request.delivery),
+      totals: calculateCheckoutTotals(request.items, request.currency, request.delivery, coupon),
       estimatedDelivery: { from: addBusinessDays(now, minDays), to: addBusinessDays(now, maxDays) },
       paymentStatus: initialPaymentStatus(request.payment.method),
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify([order, ...readOrders()].slice(0, 20)));
     useInventoryStore.getState().adjust(request.items, -1);
+    if (order.totals.couponCode) useCouponStore.getState().redeem(order.totals.couponCode);
     window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT));
     return withLatency(order, 900);
   },

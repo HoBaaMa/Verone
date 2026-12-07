@@ -2,10 +2,13 @@ import { useId } from "react";
 import { Star } from "lucide-react";
 import type { AdminProduct, CurrencyCode } from "@/types";
 import { cn } from "@/lib/cn";
-import { LOW_STOCK_THRESHOLD } from "@/store/inventoryStore";
+import { pricePoint } from "@/lib/pricing";
+import { EGP_PER_USD } from "../../lib";
+import { isCriticalStock, LOW_STOCK_THRESHOLD } from "../../config";
 import { useAdminT } from "../../i18n";
 import { discountFrom } from "../../productForm";
 import { Field, inputClass, SectionCard, Switch } from "../form";
+import { Money } from "../ui";
 import type { SectionProps } from "./types";
 
 const SYMBOL: Record<CurrencyCode, string> = { USD: "$", EGP: "E£" };
@@ -103,7 +106,36 @@ function PriceBlock({
           />
         </Field>
       </div>
+      {currency === "EGP" && <EgpFallbackHint form={form} />}
     </div>
+  );
+}
+
+/** When EGP is left empty, shows the converted price shoppers will actually see. */
+function EgpFallbackHint({ form }: { form: SectionProps["form"] }) {
+  const { t, fmt } = useAdminT();
+  const usd = Number(form.usdPrice);
+  if (form.egpPrice.trim() !== "" || !(usd > 0)) return null;
+  const compare = Number(form.usdCompare);
+  const auto = pricePoint(
+    { USD: { price: usd, compareAtPrice: compare > usd ? compare : undefined } },
+    "EGP",
+  );
+  const [before, after] = t.editor.egpAuto.split("{price}");
+  return (
+    <p className="mt-3 rounded-xl bg-white px-3 py-2 text-[12px] leading-snug text-taupe-600 ring-1 ring-inset ring-cream-200">
+      {before}
+      <Money amount={auto.price} currency="EGP" className="font-semibold text-cocoa-900" />
+      {fmt(after, { rate: EGP_PER_USD })}
+      {auto.compareAtPrice !== undefined && (
+        <>
+          {" "}
+          {t.editor.egpAutoCompare.split("{price}")[0]}
+          <Money amount={auto.compareAtPrice} currency="EGP" className="font-medium" />
+          {t.editor.egpAutoCompare.split("{price}")[1]}
+        </>
+      )}
+    </p>
   );
 }
 
@@ -161,7 +193,7 @@ export function InventoryCard({ form, update, errors }: SectionProps) {
       {valid && units > 0 && units <= LOW_STOCK_THRESHOLD && (
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-cream-200">
           <div
-            className={cn("h-full rounded-full", units <= 5 ? "bg-sale" : "bg-honey")}
+            className={cn("h-full rounded-full", isCriticalStock(units) ? "bg-sale" : "bg-honey")}
             style={{ width: `${(units / LOW_STOCK_THRESHOLD) * 100}%` }}
           />
         </div>

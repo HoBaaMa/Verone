@@ -1,5 +1,6 @@
 import { Link } from "@/i18n/navigation";
-import { BRANDS, brandHref } from "@/config/brands";
+import { brandHref } from "@/config/brands";
+import { useActiveBrands } from "@/store/brandStore";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/useT";
 
@@ -8,6 +9,7 @@ const COPIES_PER_HALF = 4;
 
 function Sequence({ hidden }: { hidden?: boolean }) {
   const { m, fmt } = useT();
+  const brands = useActiveBrands().filter((b) => b.logoUrl);
   return (
     <ul
       aria-hidden={hidden || undefined}
@@ -16,7 +18,7 @@ function Sequence({ hidden }: { hidden?: boolean }) {
         hidden && "motion-reduce:hidden",
       )}
     >
-      {BRANDS.map((brand) => (
+      {brands.map((brand) => (
         <li key={brand.slug} className="shrink-0">
           <Link
             to={brandHref(brand.slug)}
@@ -26,7 +28,7 @@ function Sequence({ hidden }: { hidden?: boolean }) {
           >
             {/* Logos share a 195×103 canvas, so every mark lands at the same visual size. */}
             <img
-              src={brand.logo}
+              src={brand.logoUrl}
               alt=""
               width={195}
               height={103}

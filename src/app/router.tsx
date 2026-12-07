@@ -1,3 +1,4 @@
+import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, type RouteObject } from "react-router";
 import { RootLayout } from "@/components/layout/RootLayout";
 import HomePage from "@/pages/HomePage";
@@ -11,13 +12,33 @@ import OrderConfirmationPage from "@/pages/OrderConfirmationPage";
 import NotFoundPage from "@/pages/NotFoundPage";
 import { PlannedPage } from "@/pages/PlannedPage";
 import BrandPage from "@/pages/BrandPage";
-import { AdminLayout } from "@/features/admin/components/AdminLayout";
-import AdminLoginPage from "@/features/admin/pages/AdminLoginPage";
-import AdminOverviewPage from "@/features/admin/pages/AdminOverviewPage";
-import AdminOrdersPage from "@/features/admin/pages/AdminOrdersPage";
-import AdminPlaceholderPage from "@/features/admin/pages/AdminPlaceholderPage";
-import AdminProductsPage from "@/features/admin/pages/AdminProductsPage";
-import AdminProductEditorPage from "@/features/admin/pages/AdminProductEditorPage";
+import BrandsPage from "@/pages/BrandsPage";
+import { AdminRouteSkeleton } from "@/features/admin/components/AdminRouteSkeleton";
+
+/* Admin is code-split: storefront visitors never download dashboard code. */
+const AdminLayout = lazy(() =>
+  import("@/features/admin/components/AdminLayout").then((m) => ({ default: m.AdminLayout })),
+);
+const AdminLoginPage = lazy(() => import("@/features/admin/pages/AdminLoginPage"));
+const AdminOverviewPage = lazy(() => import("@/features/admin/pages/AdminOverviewPage"));
+const AdminOrdersPage = lazy(() => import("@/features/admin/pages/AdminOrdersPage"));
+const AdminCustomersPage = lazy(() => import("@/features/admin/pages/AdminCustomersPage"));
+const AdminBrandsPage = lazy(() => import("@/features/admin/pages/AdminBrandsPage"));
+const AdminCollectionsPage = lazy(() => import("@/features/admin/pages/AdminCollectionsPage"));
+const AdminContentPage = lazy(() => import("@/features/admin/pages/AdminContentPage"));
+const AdminCouponsPage = lazy(() => import("@/features/admin/pages/AdminCouponsPage"));
+const AdminReviewsPage = lazy(() => import("@/features/admin/pages/AdminReviewsPage"));
+const AdminProductsPage = lazy(() => import("@/features/admin/pages/AdminProductsPage"));
+const AdminProductEditorPage = lazy(() => import("@/features/admin/pages/AdminProductEditorPage"));
+
+/** Full-screen fallback while the admin shell (or login) loads. */
+const shell = (node: ReactNode) => (
+  <Suspense fallback={<AdminRouteSkeleton variant="shell" />}>{node}</Suspense>
+);
+/** In-layout fallback while a dashboard page loads; the sidebar and top bar stay put. */
+const page = (node: ReactNode) => (
+  <Suspense fallback={<AdminRouteSkeleton />}>{node}</Suspense>
+);
 
 /** Every page, mounted at `/` (English) and `/ar` (Arabic). */
 const routes: RouteObject[] = [
@@ -45,29 +66,28 @@ const routes: RouteObject[] = [
     path: "about",
     element: <PlannedPage page="about" />,
   },
-  // Brand pages are designed later; the Brands menu already links here.
-  { path: "brands", element: <PlannedPage page="brands" /> },
+  { path: "brands", element: <BrandsPage /> },
   { path: "brands/:slug", element: <BrandPage /> },
   { path: "*", element: <NotFoundPage /> },
 ];
 
 /** Admin dashboard, outside the storefront chrome; mounted at `/admin` and `/ar/admin`. */
 const adminRoutes: RouteObject[] = [
-  { path: "login", element: <AdminLoginPage /> },
+  { path: "login", element: shell(<AdminLoginPage />) },
   {
-    element: <AdminLayout />,
+    element: shell(<AdminLayout />),
     children: [
-      { index: true, element: <AdminOverviewPage /> },
-      { path: "orders", element: <AdminOrdersPage /> },
-      { path: "customers", element: <AdminPlaceholderPage section="customers" /> },
-      { path: "products", element: <AdminProductsPage /> },
-      { path: "products/new", element: <AdminProductEditorPage /> },
-      { path: "products/:id/edit", element: <AdminProductEditorPage /> },
-      { path: "brands", element: <AdminPlaceholderPage section="brands" /> },
-      { path: "collections", element: <AdminPlaceholderPage section="collections" /> },
-      { path: "content", element: <AdminPlaceholderPage section="merchandising" /> },
-      { path: "coupons", element: <AdminPlaceholderPage section="coupons" /> },
-      { path: "reviews", element: <AdminPlaceholderPage section="reviews" /> },
+      { index: true, element: page(<AdminOverviewPage />) },
+      { path: "orders", element: page(<AdminOrdersPage />) },
+      { path: "customers", element: page(<AdminCustomersPage />) },
+      { path: "products", element: page(<AdminProductsPage />) },
+      { path: "products/new", element: page(<AdminProductEditorPage />) },
+      { path: "products/:id/edit", element: page(<AdminProductEditorPage />) },
+      { path: "brands", element: page(<AdminBrandsPage />) },
+      { path: "collections", element: page(<AdminCollectionsPage />) },
+      { path: "content", element: page(<AdminContentPage />) },
+      { path: "coupons", element: page(<AdminCouponsPage />) },
+      { path: "reviews", element: page(<AdminReviewsPage />) },
     ],
   },
 ];

@@ -21,6 +21,7 @@ import {
   drawerPanelTransition,
 } from "@/lib/drawerMotion";
 import { calculateCartTotals, SHIPPING_RULES } from "../lib/cartCalculations";
+import { PromoCodeField } from "./PromoCodeField";
 import { AddToCartButton } from "./AddToCartButton";
 import { QuantityStepper } from "./QuantityStepper";
 import { useT } from "@/i18n/useT";
@@ -149,8 +150,12 @@ function EmptyCart({ onClose }: { onClose: () => void }) {
 function PopulatedCart({ closeRef }: { closeRef: RefObject<HTMLButtonElement | null> }) {
   const { m, fmt, lang } = useT();
   const items = useCartStore((s) => s.items);
+  const coupon = useCartStore((s) => s.coupon);
   const { currency } = useLocale();
-  const totals = useMemo(() => calculateCartTotals(items, currency), [items, currency]);
+  const totals = useMemo(
+    () => calculateCartTotals(items, currency, coupon),
+    [items, currency, coupon],
+  );
   const money = useMoney();
   const [panel, setPanel] = useState<"note" | "shipping" | null>(null);
 
@@ -197,6 +202,8 @@ function PopulatedCart({ closeRef }: { closeRef: RefObject<HTMLButtonElement | n
           />
         </div>
 
+        <PromoCodeField subtotal={totals.subtotal} className="mt-4" />
+
         <dl className="mt-4 space-y-1.5 text-[14px]">
           <div className="flex justify-between text-taupe-600">
             <dt>{m.cart.subtotal}</dt>
@@ -206,6 +213,12 @@ function PopulatedCart({ closeRef }: { closeRef: RefObject<HTMLButtonElement | n
             <div className="flex justify-between text-sale">
               <dt>{m.cart.youSave}</dt>
               <dd className="tabular-nums">−{money(totals.savings)}</dd>
+            </div>
+          )}
+          {totals.discount > 0 && (
+            <div className="flex justify-between text-sale">
+              <dt>{fmt(m.promo.discount, { code: totals.couponCode ?? "" })}</dt>
+              <dd className="tabular-nums">−{money(totals.discount)}</dd>
             </div>
           )}
           <div className="flex justify-between text-taupe-600">

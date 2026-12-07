@@ -5,10 +5,9 @@ import type { CollectionId } from "@/types";
 import { LocaleFlag } from "@/components/ui/LocaleFlag";
 import { useLocale } from "@/store/localeStore";
 import { BRANDS_NAV, HEADER_NAV, MEGA_MENUS, type MenuId } from "@/config/navigation";
-import { BRANDS } from "@/config/brands";
+import { useActiveBrands } from "@/store/brandStore";
 import { useProducts } from "@/features/catalog/hooks/useProducts";
 import { BrandCard, BrandsPromo, MiniProduct } from "./MegaPanel";
-import { COLLECTIONS } from "@/config/collections";
 import { cn } from "@/lib/cn";
 import {
   DRAWER_DURATION_MS,
@@ -18,6 +17,7 @@ import {
 import { LocaleOptions } from "./LocaleOptions";
 import logoSrc from "@/imports/Veron_-Logo.png";
 import { useT } from "@/i18n/useT";
+import { useCollectionLabel } from "@/store/contentStore";
 import { currencySymbol } from "@/lib/money";
 import { LanguageSwitch } from "../LanguageSwitch";
 
@@ -186,6 +186,7 @@ function SlidingMenu({
   footer: ReactNode;
 }) {
   const { m, l } = useT();
+  const collectionLabel = useCollectionLabel();
   const [sub, setSub] = useState<MenuId | null>(null);
   // Keep the last sub-menu rendered while it slides back out.
   const [shown, setShown] = useState<MenuId | null>(null);
@@ -223,7 +224,7 @@ function SlidingMenu({
   const items: { id: string; label: string; to: string; menu?: MenuId; badge?: string }[] =
     HEADER_NAV.map((item) => ({
       id: item.id,
-      label: l(item.label),
+      label: l(item.megaMenu ? collectionLabel(item.megaMenu) : item.label),
       to: item.to,
       menu: item.megaMenu,
       badge: item.badge && l(item.badge),
@@ -311,7 +312,7 @@ function SlidingMenu({
               className="-ms-1 mt-5 flex items-center gap-1.5 py-1 text-[14px] text-taupe-600 transition-colors hover:text-cocoa-900"
             >
               <ChevronLeft className="size-4" strokeWidth={1.75} aria-hidden />
-              {shown === "brands" ? l(BRANDS_NAV.label) : l(COLLECTIONS[shown].label)}
+              {shown === "brands" ? l(BRANDS_NAV.label) : l(collectionLabel(shown))}
             </button>
             {shown === "brands" ? (
               <BrandsSubMenu onNavigate={onNavigate} />
@@ -334,7 +335,7 @@ function CollectionSubMenu({
 }) {
   const { m, fmt, l } = useT();
   const menu = MEGA_MENUS[collection];
-  const label = l(COLLECTIONS[collection].label);
+  const label = l(useCollectionLabel()(collection));
   // All sections start closed; several can be open at once.
   const [openSections, setOpenSections] = useState(() => new Set<string>());
   const toggle = (key: string) =>
@@ -429,13 +430,14 @@ function CollectionSubMenu({
 
 function BrandsSubMenu({ onNavigate }: { onNavigate: () => void }) {
   const { m, fmt } = useT();
+  const brands = useActiveBrands();
   return (
     <div>
       <p className="mt-5 text-[11px] font-medium tracking-[0.18em] text-taupe-500 uppercase">
-        {fmt(m.header.menuOurBrands, { count: BRANDS.length })}
+        {fmt(m.header.menuOurBrands, { count: brands.length })}
       </p>
       <ul className="mt-3 grid grid-cols-2 gap-3">
-        {BRANDS.map((brand) => (
+        {brands.map((brand) => (
           <li key={brand.slug}>
             <BrandCard brand={brand} onNavigate={onNavigate} />
           </li>

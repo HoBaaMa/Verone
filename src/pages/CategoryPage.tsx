@@ -6,6 +6,7 @@ import { JournalSection } from "@/features/journal/components/JournalSection";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { categoryService } from "@/services";
 import { useAsync } from "@/lib/useAsync";
+import { useContentStore } from "@/store/contentStore";
 import { cn } from "@/lib/cn";
 import NotFoundPage from "./NotFoundPage";
 import { useT } from "@/i18n/useT";
@@ -13,11 +14,13 @@ import { useT } from "@/i18n/useT";
 export default function CategoryPage() {
   const { category: slug = "" } = useParams();
   const { m, fmt, lang } = useT();
+  // Refetch when category copy is edited in the dashboard.
+  const landings = useContentStore((s) => s.landings);
   const { data: category, loading } = useAsync(
     () => categoryService.getCategoryBySlug(slug, lang),
-    [slug, lang],
+    [slug, lang, landings],
   );
-  const { data: categories } = useAsync(() => categoryService.getCategories(lang), [lang]);
+  const { data: categories } = useAsync(() => categoryService.getCategories(lang), [lang, landings]);
 
   if (!loading && !category) return <NotFoundPage />;
 

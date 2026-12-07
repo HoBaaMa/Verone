@@ -23,4 +23,8 @@ export interface HeroSlide {
   image: HeroBannerImage;
   /** Optional art-directed asset for viewports below the `md` breakpoint. */
   mobileImage?: HeroBannerImage;
+  /** Optional overlay copy for plain photography (seeded artwork has its copy baked in). */
+  title?: string;
+  subtitle?: string;
+  ctaLabel?: string;
 }

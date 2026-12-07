@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { Link } from "@/i18n/navigation";
 import { ChevronRight, X } from "lucide-react";
 import { useLocation } from "react-router";
-import { BRANDS } from "@/config/brands";
+import { useBrandStore } from "@/store/brandStore";
 import type { Product } from "@/types";
 import { useProducts } from "@/features/catalog/hooks/useProducts";
 import { ProductImage } from "@/features/product/components/ProductImage";
@@ -33,6 +33,7 @@ interface Deal {
  */
 export function SaleHero() {
   const { m, fmt } = useT();
+  const brandList = useBrandStore((s) => s.brands);
   const { data } = useProducts({ onSaleOnly: true, pageSize: 200 });
   /** Pills show white brand logos and an undo "x" when their brand filter is active. */
   const { search } = useLocation();
@@ -147,7 +148,7 @@ export function SaleHero() {
         )}
       >
         {brands.map(([brand, discount]) => {
-          const logo = BRANDS.find((b) => b.name === brand)?.logo;
+          const logo = brandList.find((b) => b.name === brand)?.logoUrl;
           // An active brand pill gets an "x" and links back to the sale without that brand.
           const active = activeBrands.includes(brand.toLowerCase());
           return (

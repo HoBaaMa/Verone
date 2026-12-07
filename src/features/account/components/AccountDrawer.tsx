@@ -12,6 +12,7 @@ import {
   drawerPanelTransition,
 } from "@/lib/drawerMotion";
 import { AccountDashboard } from "./AccountDashboard";
+import { DashboardDemoCard } from "./DashboardDemoCard";
 import { CreateAccountForm, ForgotPasswordForm, SignInForm } from "./AuthForms";
 
 const TABS: { id: AccountTab; key: "signInTab" | "createTab" }[] = [
@@ -89,7 +90,10 @@ export function AccountDrawer() {
             </div>
 
             {user ? (
-              <AccountDashboard user={user} />
+              <>
+                <AccountDashboard user={user} />
+                <DashboardDemoCard />
+              </>
             ) : forgot ? (
               <ForgotPasswordForm onBack={() => setForgot(false)} />
             ) : (
@@ -132,6 +136,8 @@ export function AccountDrawer() {
                     <CreateAccountForm key="createAccount" />
                   )}
                 </div>
+
+                <DashboardDemoCard />
 
                 <p className="mt-auto border-t border-cream-200 pt-6 text-center text-[13px] text-taupe-600">
                   {tab === "signIn" ? m.account.newTo : m.account.haveAccount}

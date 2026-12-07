@@ -14,11 +14,8 @@ import type { AdminOrder, CurrencyFilter, OrderStatus, StatusEvent } from "./typ
 
 /* ---------- Session ---------- */
 
-export const DEMO_ADMIN = {
-  name: "Layla Mansour",
-  email: "admin@verone.store",
-  password: "verone2026",
-};
+export { DEMO_ADMIN } from "@/config/demo";
+import { DEMO_ADMIN } from "@/config/demo";
 
 interface AdminSessionState {
   admin: { name: string; email: string } | null;

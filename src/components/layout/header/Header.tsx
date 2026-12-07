@@ -11,14 +11,16 @@ import { MegaPanel } from "./MegaPanel";
 import { MobileDrawer } from "./MobileDrawer";
 import { useUiStore } from "@/store/uiStore";
 import { useT } from "@/i18n/useT";
+import { useCollectionLabel } from "@/store/contentStore";
 
 export function Header() {
   const { pathname, search } = useLocation();
   const { m, l } = useT();
+  const collectionLabel = useCollectionLabel();
   const navItems: { id: string; label: string; to: string; menu?: MenuId; badge?: string }[] =
     HEADER_NAV.map((item) => ({
       id: item.id,
-      label: l(item.label),
+      label: l(item.megaMenu ? collectionLabel(item.megaMenu) : item.label),
       to: item.to,
       menu: item.megaMenu,
       badge: item.badge && l(item.badge),

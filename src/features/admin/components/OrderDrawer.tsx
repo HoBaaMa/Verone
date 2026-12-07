@@ -163,6 +163,14 @@ function OrderBody({ order }: { order: AdminOrder }) {
               <dd className="text-sale">{money(order.totals.savings, true)}</dd>
             </div>
           )}
+          {order.totals.discount > 0 && (
+            <div className="flex justify-between">
+              <dt className="text-taupe-600">
+                {t.drawer.promo} · <bdi dir="ltr">{order.totals.couponCode}</bdi>
+              </dt>
+              <dd className="text-sale">{money(order.totals.discount, true)}</dd>
+            </div>
+          )}
           <div className="flex justify-between">
             <dt className="text-taupe-600">
               {t.drawer.delivery} ·{" "}
@@ -313,6 +321,8 @@ export function OrderDrawer() {
         aria-modal="true"
         aria-label={shown?.number}
         inert={!open}
+        // Marks the topmost drawer so a slide-over underneath ignores Escape.
+        data-top={open || undefined}
         className={cn(
           "absolute inset-y-0 end-0 flex w-full flex-col bg-white shadow-[-24px_0_48px_-24px_rgb(44_26_25/0.3)] sm:w-[520px] sm:rounded-s-3xl",
           drawerPanelTransition,

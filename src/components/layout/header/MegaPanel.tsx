@@ -3,8 +3,10 @@ import { Link } from "@/i18n/navigation";
 import { ArrowRight } from "lucide-react";
 import type { CollectionId, Product } from "@/types";
 import { BRANDS_NAV, MEGA_MENUS, type MegaMenuConfig, type MenuId } from "@/config/navigation";
-import { COLLECTIONS } from "@/config/collections";
-import { BRANDS, brandHref, type BrandEntry } from "@/config/brands";
+import { useCollectionLabel } from "@/store/contentStore";
+import { brandHref } from "@/config/brands";
+import type { Brand } from "@/types";
+import { useActiveBrands } from "@/store/brandStore";
 import { Price } from "@/components/ui/Price";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useProducts } from "@/features/catalog/hooks/useProducts";
@@ -194,7 +196,8 @@ const CARD_STEP_MS = 60;
 /** Brands menu: logo cards (each opens its brand page) beside a cocoa promo card. */
 function BrandsContent({ id, onNavigate }: { id: string; onNavigate: () => void }) {
   const { m, fmt } = useT();
-  const count = BRANDS.length;
+  const brands = useActiveBrands();
+  const count = brands.length;
   const promoStart = DROP_MS + (count + 1) * CARD_STEP_MS + 60;
 
   return (
@@ -211,7 +214,7 @@ function BrandsContent({ id, onNavigate }: { id: string; onNavigate: () => void 
         </p>
         {/* Fixed-size cards (logo canvas 195×103 at ~80%), wrapping onto new rows as brands grow. */}
         <ul className="mt-4 grid grid-cols-[repeat(auto-fill,154px)] gap-3">
-          {BRANDS.map((brand, i) => (
+          {brands.map((brand, i) => (
             <li key={brand.slug} className={ENTER} style={at(DROP_MS + (i + 1) * CARD_STEP_MS)}>
               <BrandCard brand={brand} onNavigate={onNavigate} />
             </li>
@@ -225,7 +228,13 @@ function BrandsContent({ id, onNavigate }: { id: string; onNavigate: () => void 
 }
 
 /** Clickable brand logo card (desktop Brands menu and the mobile Brands sub-menu). */
-export function BrandCard({ brand, onNavigate }: { brand: BrandEntry; onNavigate: () => void }) {
+export function BrandCard({
+  brand,
+  onNavigate,
+}: {
+  brand: Pick<Brand, "slug" | "name" | "logoUrl">;
+  onNavigate: () => void;
+}) {
   const { m, fmt } = useT();
   return (
     <Link
@@ -234,13 +243,19 @@ export function BrandCard({ brand, onNavigate }: { brand: BrandEntry; onNavigate
       aria-label={fmt(m.header.menuBrandCard, { name: brand.name })}
       className="group grid aspect-[3/2] place-items-center overflow-hidden rounded-xl bg-cream-100 ring-1 ring-cream-200/70 transition-[background-color,box-shadow] duration-300 hover:bg-cream-200/70 hover:shadow-[0_10px_24px_-16px_rgb(44_26_25/0.45)]"
     >
-      <img
-        src={brand.logo}
-        alt=""
-        width={195}
-        height={103}
-        className="w-full transition-transform duration-500 ease-(--ease-out-soft) group-hover:scale-[1.06] motion-reduce:transition-none"
-      />
+      {brand.logoUrl ? (
+        <img
+          src={brand.logoUrl}
+          alt=""
+          width={195}
+          height={103}
+          className="w-full transition-transform duration-500 ease-(--ease-out-soft) group-hover:scale-[1.06] motion-reduce:transition-none"
+        />
+      ) : (
+        <span dir="ltr" className="px-3 text-center text-[17px] font-semibold tracking-[-0.02em] text-cocoa-900">
+          {brand.name}
+        </span>
+      )}
     </Link>
   );
 }
@@ -256,7 +271,7 @@ export function BrandsPromo({
   onNavigate: () => void;
 }) {
   const { m, fmt } = useT();
-  const count = BRANDS.length;
+  const count = useActiveBrands().length;
   return (
     <div
       className={cn(
@@ -304,7 +319,7 @@ function BestSellers({
 }) {
   const { m, fmt, l } = useT();
   const { data } = useProducts({ collection, category, sort: "best-selling", pageSize: 2 });
-  const label = l(COLLECTIONS[collection].label);
+  const label = l(useCollectionLabel()(collection));
 
   return (
     <div>

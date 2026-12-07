@@ -1,5 +1,20 @@
 import type { Lang } from "@/i18n/config";
 import type {
+  AdminReviewQuery,
+  Brand,
+  ConcernTileRecord,
+  Coupon,
+  CouponCheck,
+  CurrencyCode,
+  HeroSlideRecord,
+  LandingContent,
+  ProductReview,
+  ReviewStatus,
+  ReviewSummary,
+  SubmitReviewRequest,
+  TickerMessage,
+  UpsertBrandRequest,
+  UpsertCouponRequest,
   AdminProduct,
   AdminProductQuery,
   Article,
@@ -50,8 +65,11 @@ export interface PressService {
 
 /** Merchandised marketing content (hero slides, campaigns). */
 export interface ContentService {
+  /** Active banners in display order. */
   getHeroSlides(lang?: Lang): Promise<HeroSlide[]>;
   getConcernTiles(lang?: Lang): Promise<ConcernTile[]>;
+  /** Announcements for the scrolling deals ticker. */
+  getTickerMessages(lang?: Lang): Promise<string[]>;
 }
 
 /**
@@ -89,4 +107,76 @@ export interface AdminProductService {
   listBrands(): Promise<string[]>;
   /** Restores the seeded demo catalog and stock levels. */
   resetCatalog(): Promise<void>;
+}
+
+/** Storefront brand directory and landing pages. Only active brands are returned. */
+export interface BrandService {
+  getBrands(): Promise<Brand[]>;
+  getBrandBySlug(slug: string): Promise<Brand | null>;
+}
+
+/** Brand management. Renaming a brand renames it on its products. */
+export interface AdminBrandService {
+  listBrands(): Promise<Brand[]>;
+  /** Products per brand name. */
+  getProductCounts(): Promise<Record<string, number>>;
+  /** Rejects with `BrandError` (`slug_taken`, `name_taken`). */
+  createBrand(input: UpsertBrandRequest): Promise<Brand>;
+  updateBrand(id: string, input: UpsertBrandRequest): Promise<Brand>;
+  /**
+   * Rejects with `BrandError` (`has_products`) while products still use the brand,
+   * unless `reassignTo` names another brand to move them to first.
+   */
+  deleteBrand(id: string, options?: { reassignTo?: string }): Promise<void>;
+}
+
+export interface CouponService {
+  /** Checks a code against a cart subtotal; never throws for an unusable code. */
+  validateCoupon(code: string, cart: { subtotal: number; currency: CurrencyCode }): Promise<CouponCheck>;
+}
+
+export interface AdminCouponService {
+  listCoupons(): Promise<Coupon[]>;
+  /** Rejects with `CouponError` (`code_taken`) for a duplicate code. */
+  createCoupon(input: UpsertCouponRequest): Promise<Coupon>;
+  updateCoupon(id: string, input: UpsertCouponRequest): Promise<Coupon>;
+  setCouponActive(id: string, active: boolean): Promise<void>;
+  deleteCoupon(id: string): Promise<void>;
+}
+
+export interface ReviewService {
+  /** Approved reviews, newest first. */
+  getReviews(productId: string): Promise<ProductReview[]>;
+  getReviewSummary(productId: string): Promise<ReviewSummary>;
+  /** New reviews wait for moderation (`status: "pending"`). */
+  submitReview(request: SubmitReviewRequest): Promise<ProductReview>;
+}
+
+export interface AdminReviewService {
+  listReviews(query?: AdminReviewQuery): Promise<ProductReview[]>;
+  getStatusCounts(): Promise<Record<ReviewStatus | "all", number>>;
+  setReviewStatus(id: string, status: ReviewStatus): Promise<void>;
+  deleteReview(id: string): Promise<void>;
+}
+
+export interface MerchandisingContent {
+  hero: HeroSlideRecord[];
+  tiles: ConcernTileRecord[];
+  ticker: TickerMessage[];
+  /** Landing copy keyed `collection:<id>` or `category:<slug>`. */
+  landings: Record<string, LandingContent>;
+}
+
+/** Homepage merchandising and landing copy, edited in the dashboard. */
+export interface AdminContentService {
+  getContent(): Promise<MerchandisingContent>;
+  saveHeroSlides(slides: HeroSlideRecord[]): Promise<void>;
+  saveConcernTiles(tiles: ConcernTileRecord[]): Promise<void>;
+  saveTicker(messages: TickerMessage[]): Promise<void>;
+  saveLanding(key: string, content: LandingContent): Promise<void>;
+}
+
+/** Portfolio helper: restores every seeded dataset (orders are kept). */
+export interface DemoDataService {
+  resetAllDemoData(): Promise<void>;
 }

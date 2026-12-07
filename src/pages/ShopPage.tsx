@@ -3,7 +3,8 @@ import { unsplash } from "@/data/mock/images";
 import { CatalogHero } from "@/features/catalog/components/CatalogHero";
 import { CatalogView } from "@/features/catalog/components/CatalogView";
 import { SaleHero } from "@/features/catalog/components/SaleHero";
-import { COLLECTIONS, parseCollection } from "@/config/collections";
+import { parseCollection } from "@/config/collections";
+import { landingKey, useContentStore } from "@/store/contentStore";
 import { JournalSection } from "@/features/journal/components/JournalSection";
 import { useT } from "@/i18n/useT";
 
@@ -12,7 +13,9 @@ export default function ShopPage() {
   const { m, l } = useT();
   const isSale = params.get("sale") === "1";
   const collectionId = parseCollection(params.get("collection"));
-  const collection = collectionId ? COLLECTIONS[collectionId] : undefined;
+  // Collection copy and hero art are managed in the dashboard (Collections).
+  const landings = useContentStore((s) => s.landings);
+  const collection = collectionId ? landings[landingKey("collection", collectionId)] : undefined;
 
   return (
     <>

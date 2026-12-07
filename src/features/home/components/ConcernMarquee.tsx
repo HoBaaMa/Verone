@@ -3,6 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { ArrowRight } from "lucide-react";
 import type { ConcernTile } from "@/types";
 import { contentService } from "@/services";
+import { useContentStore } from "@/store/contentStore";
 import { useAsync } from "@/lib/useAsync";
 import { cn } from "@/lib/cn";
 import { useLang } from "@/i18n/useLang";
@@ -88,7 +89,8 @@ function Sequence({ tiles, hidden }: { tiles: ConcernTile[]; hidden?: boolean })
 export function ConcernMarquee() {
   const lang = useLang();
   const { m } = useT();
-  const { data: tiles } = useAsync(() => contentService.getConcernTiles(lang), [lang]);
+  const tileRecords = useContentStore((s) => s.tiles);
+  const { data: tiles } = useAsync(() => contentService.getConcernTiles(lang), [lang, tileRecords]);
   const doubled = tiles ? [...tiles, ...tiles] : [];
 
   return (

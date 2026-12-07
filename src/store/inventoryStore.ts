@@ -3,9 +3,6 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { products } from "@/data/mock/products";
 import type { StockShortage } from "@/types";
 
-/** At or below this many units a SKU counts as low stock. */
-export const LOW_STOCK_THRESHOLD = 12;
-
 /** A few SKUs start low so the restock workflow has something to show. */
 const LOW_SEED: Record<string, number> = {
   "p-003": 4,

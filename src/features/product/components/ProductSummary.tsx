@@ -51,7 +51,10 @@ export function ProductSummary({
       <p className="mt-3 text-lg tracking-tight text-taupe-600">{product.subtitle}</p>
 
       {product.reviewCount > 0 && (
-        <p className="mt-4 flex items-center gap-1.5 text-[13px] text-taupe-600">
+        <a
+          href="#reviews"
+          className="mt-4 flex w-fit items-center gap-1.5 text-[13px] text-taupe-600 hover:text-cocoa-900"
+        >
           <Star className="size-3.5 fill-cocoa-900 text-cocoa-900" aria-hidden />
           <span className="font-medium text-cocoa-900 tabular-nums">
             {product.rating.toFixed(1)}
@@ -60,7 +63,7 @@ export function ProductSummary({
           <span className="tabular-nums">
             {fmt(m.product.reviews, { count: product.reviewCount })}
           </span>
-        </p>
+        </a>
       )}
 
       <div className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-y border-cream-200 py-5">

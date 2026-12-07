@@ -6,6 +6,7 @@ import type { CartItem, CheckoutTotals, CurrencyCode, DeliveryMethod } from "@/t
 import { DELIVERY_OPTIONS } from "@/config/checkout";
 import { useMoney } from "@/lib/money";
 import { pricePoint } from "@/lib/pricing";
+import { PromoCodeField } from "@/features/cart/components/PromoCodeField";
 
 interface OrderSummaryProps {
   items: CartItem[];
@@ -18,7 +19,7 @@ interface OrderSummaryProps {
 
 export function OrderSummary({ items, totals, currency, delivery, readOnly }: OrderSummaryProps) {
   const money = useMoney();
-  const { m, l, lang } = useT();
+  const { m, l, lang, fmt } = useT();
   const option = DELIVERY_OPTIONS.find((o) => o.id === delivery);
   const deliveryLabel = option ? l(option.label) : m.checkout.rowDelivery;
 
@@ -70,6 +71,8 @@ export function OrderSummary({ items, totals, currency, delivery, readOnly }: Or
         })}
       </ul>
 
+      {!readOnly && <PromoCodeField subtotal={totals.subtotal} className="mt-6" />}
+
       <dl className="mt-6 space-y-2 border-t border-cream-200 pt-4 text-[14px] tabular-nums">
         <div className="flex justify-between">
           <dt className="text-taupe-600">{m.checkout.subtotal}</dt>
@@ -79,6 +82,12 @@ export function OrderSummary({ items, totals, currency, delivery, readOnly }: Or
           <div className="flex justify-between text-sale">
             <dt>{m.checkout.youSave}</dt>
             <dd>−{money(totals.savings)}</dd>
+          </div>
+        )}
+        {totals.discount > 0 && (
+          <div className="flex justify-between text-sale">
+            <dt>{fmt(m.promo.discount, { code: totals.couponCode ?? "" })}</dt>
+            <dd>−{money(totals.discount)}</dd>
           </div>
         )}
         <div className="flex justify-between">

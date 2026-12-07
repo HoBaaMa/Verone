@@ -30,6 +30,9 @@ function readAccounts(): StoredAccount[] {
 
 const toUser = ({ passwordHash: _omit, ...user }: StoredAccount): User => user;
 
+/** Demo accounts without credentials, for the dashboard's customer directory. */
+export const listDemoAccounts = (): User[] => readAccounts().map(toUser);
+
 export const mockAuthService: AuthService = {
   async signIn({ identifier, password }) {
     const account = readAccounts().find((a) => normalise(a.identifier) === normalise(identifier));

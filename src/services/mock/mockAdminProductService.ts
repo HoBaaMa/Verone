@@ -1,5 +1,4 @@
 import {
-  ADMIN_LOW_STOCK,
   ProductError,
   type AdminProduct,
   type AdminProductQuery,
@@ -7,12 +6,13 @@ import {
   type UpsertProductRequest,
 } from "@/types";
 import type { AdminProductService } from "../contracts";
-import { BRANDS } from "@/config/brands";
+import { useBrandStore } from "@/store/brandStore";
+import { isLowStock } from "@/config/inventory";
 import { inCollection } from "@/config/collections";
 import { discountPercent } from "@/lib/pricing";
 import {
   catalogRecords,
-  isSeedProduct,
+  liveRating,
   toProduct,
   useCatalogStore,
   type CatalogRecord,
@@ -21,7 +21,11 @@ import { useInventoryStore } from "@/store/inventoryStore";
 import { withLatency } from "./latency";
 
 const unitsOf = (id: string) => useInventoryStore.getState().stock[id] ?? 0;
-const withStock = (r: CatalogRecord): AdminProduct => ({ ...r, stock: unitsOf(r.id) });
+const withStock = (r: CatalogRecord): AdminProduct => ({
+  ...r,
+  ...liveRating(r.id),
+  stock: unitsOf(r.id),
+});
 const findRecord = (id: string) => catalogRecords().find((r) => r.id === id);
 
 const sorters: Record<AdminProductSort, (a: AdminProduct, b: AdminProduct) => number> = {
@@ -45,7 +49,7 @@ function matches(p: AdminProduct, q: AdminProductQuery) {
   if (q.collection && !inCollection(toProduct(p), q.collection)) return false;
   const available = p.inStock && p.stock > 0;
   if (q.stock === "in" && !available) return false;
-  if (q.stock === "low" && !(p.stock > 0 && p.stock <= ADMIN_LOW_STOCK)) return false;
+  if (q.stock === "low" && !isLowStock(p.stock)) return false;
   if (q.stock === "out" && available) return false;
   if (q.merch === "sale" && discountPercent(p.prices.USD) === 0) return false;
   if (q.merch === "best-seller" && !p.isBestSeller) return false;
@@ -132,7 +136,10 @@ export const mockAdminProductService: AdminProductService = {
   },
 
   async listBrands() {
-    const names = new Set([...BRANDS.map((b) => b.name), ...catalogRecords().map((r) => r.brand)]);
+    const names = new Set([
+      ...useBrandStore.getState().brands.map((b) => b.name),
+      ...catalogRecords().map((r) => r.brand),
+    ]);
     return withLatency([...names].sort((a, b) => a.localeCompare(b)), 0);
   },
 
@@ -143,4 +150,3 @@ export const mockAdminProductService: AdminProductService = {
   },
 };
 
-export { isSeedProduct };
