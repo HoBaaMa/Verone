@@ -7,6 +7,7 @@ A premium bilingual skincare storefront built with React, Vite, and Tailwind CSS
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?logo=tailwindcss&logoColor=white)
 ![Zustand](https://img.shields.io/badge/Zustand-5.1-443E38)
+[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-verone--mauve.vercel.app-brightgreen?style=for-the-badge)](https://verone-mauve.vercel.app/)
 
 ---
 
